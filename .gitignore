@@ -54,7 +54,6 @@ app.*.map.json
 android/key.properties
 
 # 안 쓰는 플랫폼 (Android, iOS만 사용)
-/web/
 /windows/
 /linux/
 /macos/
