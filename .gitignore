@@ -69,3 +69,5 @@ desktop.ini
 *.log
 
 android/build/
+
+env.json
