@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/quiz_options.dart';
+import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
+import 'quiz_play_screen.dart';
 import 'widgets/difficulty_selector.dart';
 import 'widgets/quiz_type_option.dart';
 
@@ -19,9 +21,41 @@ class _QuizScreenState extends State<QuizScreen> {
 
   static const _categories = ['역사', '직장생활 예의', '문화', '일반상식'];
 
-  void _requestQuiz() {
-    // TODO(백엔드): 선택한 유형(_type)·난이도(_difficulty)로 문제 요청 API 호출
-    // TODO: 받은 문제로 문제 풀이 화면 이동 (다음 단계에서 연결)
+  bool _loading = false;
+
+  // TODO(백엔드): 난이도(_difficulty)는 API에 아직 없어서 보내지 않아요
+  Future<void> _requestQuiz() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      var quiz = await QuizService.fetchNext(_type);
+      if (quiz.type != _type.apiValue) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '풀던 ${quiz.isOx ? 'OX 퀴즈' : '객관식'} 문제가 있어요. 먼저 이어서 풀어요!',
+            ),
+          ),
+        );
+      }
+      while (mounted) {
+        // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
+        final next = await navigator.push<bool>(
+          MaterialPageRoute(builder: (_) => QuizPlayScreen(quiz: quiz)),
+        );
+        if (next != true || !mounted) break;
+        quiz = await QuizService.fetchNext(_type);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -63,7 +97,10 @@ class _QuizScreenState extends State<QuizScreen> {
               children: _categories.map((name) => _CategoryChip(name)).toList(),
             ),
             const SizedBox(height: 20),
-            PrimaryButton(text: '문제 받기', onPressed: _requestQuiz),
+            PrimaryButton(
+              text: _loading ? '문제 가져오는 중…' : '문제 받기',
+              onPressed: _loading ? null : _requestQuiz,
+            ),
           ],
         ),
       ),

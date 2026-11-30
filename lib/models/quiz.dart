@@ -1,0 +1,87 @@
+// 서버에서 받은 퀴즈 한 문제
+class Quiz {
+  const Quiz({
+    required this.id,
+    required this.type,
+    required this.question,
+    required this.options,
+    this.categoryName,
+  });
+
+  final int id;
+  final String type; // "ox" 또는 "multiple_choice"
+  final String question;
+  final List<QuizChoice> options; // 객관식 보기 (OX면 비어 있을 수 있어요)
+  final String? categoryName;
+
+  bool get isOx => type == 'ox';
+
+  factory Quiz.fromJson(Map<String, dynamic> json) {
+    // 응답이 {"quiz": {...}} 로 한 번 감싸져 와도 읽을 수 있게
+    final data = json['quiz'] is Map<String, dynamic>
+        ? json['quiz'] as Map<String, dynamic>
+        : json;
+
+    final rawOptions = data['options'] as List? ?? const [];
+    final category = data['category'];
+
+    return Quiz(
+      id: (data['id'] ?? data['quiz_id']) as int,
+      type: data['type'] as String? ?? 'ox',
+      question: data['question'] as String? ?? '',
+      options: [
+        for (var i = 0; i < rawOptions.length; i++)
+          QuizChoice.fromJson(rawOptions[i], i),
+      ],
+      categoryName: category is Map
+          ? category['name'] as String?
+          : (data['category_name'] as String?),
+    );
+  }
+}
+
+// 객관식 보기 하나
+class QuizChoice {
+  const QuizChoice({required this.key, required this.content});
+
+  final String key; // 서버에 보낼 답 (예: "1", "A")
+  final String content; // 화면에 보일 글자
+
+  factory QuizChoice.fromJson(dynamic json, int index) {
+    if (json is Map) {
+      return QuizChoice(
+        key: '${json['option_key'] ?? json['key'] ?? index + 1}',
+        content: '${json['content'] ?? json['text'] ?? ''}',
+      );
+    }
+    // 보기가 그냥 글자 목록으로 오는 경우
+    return QuizChoice(key: '${index + 1}', content: '$json');
+  }
+}
+
+// 답 제출 결과
+class QuizResult {
+  const QuizResult({
+    required this.isCorrect,
+    this.correctAnswer,
+    this.explanation,
+    this.message,
+    this.earnedCoins = 0,
+  });
+
+  final bool isCorrect;
+  final String? correctAnswer;
+  final String? explanation;
+  final String? message;
+  final int earnedCoins;
+
+  factory QuizResult.fromJson(Map<String, dynamic> json) {
+    return QuizResult(
+      isCorrect: json['is_correct'] as bool? ?? false,
+      correctAnswer: json['correct_answer']?.toString(),
+      explanation: json['explanation'] as String?,
+      message: json['message'] as String?,
+      earnedCoins: json['earned_coins'] as int? ?? 0,
+    );
+  }
+}
