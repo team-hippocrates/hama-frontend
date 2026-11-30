@@ -6,6 +6,7 @@ class AppTextStyles {
 
   // ── BM JUA (제목, 숫자) ──
   static const TextStyle headline = TextStyle(
+    // "히포크라테스님, 안녕하세요!"
     fontFamily: 'BMJUA',
     fontSize: 24,
     height: 1.3,
@@ -13,6 +14,7 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
   static const TextStyle number = TextStyle(
+    // "6일째", "86%"
     fontFamily: 'BMJUA',
     fontSize: 28,
     height: 1.1,
@@ -20,18 +22,21 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
   static const TextStyle cardTitle = TextStyle(
+    // "기한 지난 문제 4개"
     fontFamily: 'BMJUA',
     fontSize: 21,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
   static const TextStyle coin = TextStyle(
+    // 코인 숫자 "128"
     fontFamily: 'BMJUA',
     fontSize: 17,
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
   static const TextStyle badge = TextStyle(
+    // 퀴즈 유형 네모 안 "4", "OX", "가"
     fontFamily: 'BMJUA',
     fontSize: 18,
     fontWeight: FontWeight.w400,
@@ -40,7 +45,7 @@ class AppTextStyles {
 
   // ── Pretendard (본문, 버튼) ──
   static const TextStyle body = TextStyle(
-    // 목록 글자
+    // 목록 글자, 라벨
     fontFamily: 'Pretendard',
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -74,7 +79,7 @@ class AppTextStyles {
     fontWeight: FontWeight.w700,
   );
   static const TextStyle subtitle = TextStyle(
-    // "분야는 하마가 8개 중에서…"
+    // "분야는 하마가 4개 중에서…"
     fontFamily: 'Pretendard',
     fontSize: 15,
     fontWeight: FontWeight.w400,
@@ -88,7 +93,7 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
   static const TextStyle optionTitle = TextStyle(
-    // "객관식", 난이도 "하/중/상"
+    // "객관식", "하/중/상"
     fontFamily: 'Pretendard',
     fontSize: 16,
     fontWeight: FontWeight.w700,
@@ -121,4 +126,34 @@ class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w600,
   );
+
+  // ── 피그마 숫자 그대로 쓰는 도우미 (마이페이지) ──
+  static TextStyle noto(
+    double size,
+    FontWeight weight, {
+    Color color = AppColors.textPrimary,
+    double? lineHeight,
+  }) {
+    return TextStyle(
+      fontFamily: 'NotoSansKR',
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: lineHeight == null ? null : lineHeight / size,
+    );
+  }
+
+  static TextStyle jua(
+    double size, {
+    Color color = AppColors.textPrimary,
+    double? lineHeight,
+  }) {
+    return TextStyle(
+      fontFamily: 'BMJUA',
+      fontSize: size,
+      fontWeight: FontWeight.w400,
+      color: color,
+      height: lineHeight == null ? null : lineHeight / size,
+    );
+  }
 }
