@@ -40,7 +40,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     try {
       final result = await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
-      setState(() => _result = result);
+      setState(() {
+        _result = result;
+        if (!result.isCorrect) _selected = null; // 다시 고르도록 선택 해제
+      });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -126,13 +129,18 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
               if (result != null) ...[
                 _ResultCard(result: result),
                 const SizedBox(height: 20),
+              ],
+              if (result != null && result.isCorrect)
                 PrimaryButton(
                   text: '다음 문제',
                   onPressed: () => Navigator.of(context).pop(true),
-                ),
-              ] else
+                )
+              else
+                // 틀리면 힌트를 보고 같은 문제를 다시 풀어요
                 PrimaryButton(
-                  text: _submitting ? '채점 중…' : '정답 제출',
+                  text: _submitting
+                      ? '채점 중…'
+                      : (result == null ? '정답 제출' : '다시 제출'),
                   onPressed: _selected == null || _submitting ? null : _submit,
                 ),
             ],
@@ -144,7 +152,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
   Widget _choiceTile(QuizChoice choice, {bool big = false}) {
     final selected = choice.key == _selected;
-    final locked = _result != null || _submitting;
+    final locked = (_result?.isCorrect ?? false) || _submitting;
     final showOxContent = big; // OX는 글자를 크게, 객관식은 번호 + 내용
 
     return GestureDetector(
@@ -217,9 +225,10 @@ class _ResultCard extends StatelessWidget {
             Text('정답: ${result.correctAnswer}', style: AppTextStyles.body),
           if (result.explanation != null && result.explanation!.isNotEmpty)
             Text(
-              result.explanation!,
+              correct ? result.explanation! : '힌트: ${result.explanation!}',
               style: AppTextStyles.optionDesc.copyWith(height: 1.5),
             ),
+          if (!correct) Text('다시 골라서 제출해 보세요.', style: AppTextStyles.caption),
           if (result.earnedCoins > 0)
             Text('+${result.earnedCoins} 코인', style: AppTextStyles.caption),
         ],

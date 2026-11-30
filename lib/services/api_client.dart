@@ -9,10 +9,11 @@ const _baseUrl = String.fromEnvironment(
 );
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.detail});
 
   final String message;
   final int? statusCode;
+  final Object? detail; // 서버가 보낸 detail 원본 (객체로 올 때도 있어요)
 
   @override
   String toString() => message;
@@ -78,9 +79,11 @@ class ApiClient {
       throw ApiException('로그인이 필요해요. 다시 로그인해 주세요.', statusCode: res.statusCode);
     }
     final detail = body is Map ? body['detail'] : null;
-    throw ApiException(
-      detail is String ? detail : '요청에 실패했어요. (${res.statusCode})',
-      statusCode: res.statusCode,
-    );
+    final message = switch (detail) {
+      String text => text,
+      {'message': String text} => text,
+      _ => '요청에 실패했어요. (${res.statusCode})',
+    };
+    throw ApiException(message, statusCode: res.statusCode, detail: detail);
   }
 }

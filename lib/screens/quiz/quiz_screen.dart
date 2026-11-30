@@ -29,7 +29,17 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() => _loading = true);
     try {
       final navigator = Navigator.of(context);
+      final messenger = ScaffoldMessenger.of(context);
       var quiz = await QuizService.fetchNext(_type);
+      if (quiz.type != _type.apiValue) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '풀던 ${quiz.isOx ? 'OX 퀴즈' : '객관식'} 문제가 있어요. 먼저 이어서 풀어요!',
+            ),
+          ),
+        );
+      }
       while (mounted) {
         // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
         final next = await navigator.push<bool>(
