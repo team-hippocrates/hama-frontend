@@ -1,11 +1,24 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'theme/app_theme.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/main_screen.dart';
-import 'screens/auth/login_screen.dart'; // ← import 추가
-import 'package:flutter/foundation.dart';
+import 'services/auth_service.dart';
+import 'theme/app_theme.dart';
 
-void main() {
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {
+    throw Exception(
+      'Supabase 키가 없어요. --dart-define-from-file=env.json 을 붙여서 실행해 주세요.',
+    );
+  }
+
+  await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
   runApp(const MyApp());
 }
 
@@ -18,7 +31,7 @@ class MyApp extends StatelessWidget {
       title: '똑똑하마',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const LoginScreen(),
+      home: AuthService.isLoggedIn ? const MainScreen() : const LoginScreen(),
       builder: (context, child) {
         if (!kIsWeb) return child!; // 앱에서는 그대로
 
