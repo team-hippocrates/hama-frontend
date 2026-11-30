@@ -18,15 +18,6 @@ class HomeHeader extends StatelessWidget {
         ),
         CoinBadge(coin: coin),
         const SizedBox(width: 8),
-        Container(
-          // 프로필 (나중에 하마 얼굴 이미지 넣을 자리)
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(
-            color: AppColors.blueLight,
-            shape: BoxShape.circle,
-          ),
-        ),
       ],
     );
   }

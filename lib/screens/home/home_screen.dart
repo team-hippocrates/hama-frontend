@@ -1,3 +1,4 @@
+import '../attendance/attendance_screen.dart';
 import 'package:flutter/material.dart';
 import '../../models/review_item.dart';
 import 'widgets/home_header.dart';
@@ -44,17 +45,24 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             // TODO: 카드를 누르면 출석체크 화면으로 이동 (출석 화면 만든 뒤 연결)
-            const Row(
+            Row(
               children: [
                 Expanded(
-                  child: StatCard(
-                    label: '연속 출석',
-                    value: '$_streakDays일째',
-                    caption: _streakCaption,
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AttendanceScreen(),
+                      ),
+                    ),
+                    child: const StatCard(
+                      label: '연속 출석',
+                      value: '$_streakDays일째',
+                      caption: _streakCaption,
+                    ),
                   ),
                 ),
-                SizedBox(width: 12),
-                Expanded(
+                const SizedBox(width: 12),
+                const Expanded(
                   child: StatCard(
                     label: '오늘 정답률',
                     value: '$_accuracy%',
@@ -63,6 +71,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 12),
             // TODO: 카드를 누르면 복습 화면으로 이동 (복습 화면 만든 뒤 연결)
             const ReviewCard(overdueCount: _overdueCount, items: _reviewItems),

@@ -6,23 +6,35 @@ class AppTextStyles {
 
   // ── BM JUA (제목, 숫자) ──
   static const TextStyle headline = TextStyle(
-    // "하마님, 안녕하세요!"
     fontFamily: 'BMJUA',
     fontSize: 24,
     height: 1.3,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
   static const TextStyle number = TextStyle(
-    // "6일째", "86%"
     fontFamily: 'BMJUA',
     fontSize: 28,
     height: 1.1,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
   static const TextStyle cardTitle = TextStyle(
-    // "기한 지난 문제 4개"
     fontFamily: 'BMJUA',
     fontSize: 21,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textPrimary,
+  );
+  static const TextStyle coin = TextStyle(
+    fontFamily: 'BMJUA',
+    fontSize: 17,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textPrimary,
+  );
+  static const TextStyle badge = TextStyle(
+    fontFamily: 'BMJUA',
+    fontSize: 18,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
 
@@ -61,12 +73,6 @@ class AppTextStyles {
     fontSize: 12,
     fontWeight: FontWeight.w700,
   );
-  static const TextStyle coin = TextStyle(
-    // 코인 숫자 "128"
-    fontFamily: 'BMJUA',
-    fontSize: 17,
-    color: AppColors.textPrimary,
-  );
   static const TextStyle subtitle = TextStyle(
     // "분야는 하마가 8개 중에서…"
     fontFamily: 'Pretendard',
@@ -95,12 +101,6 @@ class AppTextStyles {
     fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
   );
-  static const TextStyle badge = TextStyle(
-    // 네모 안 "4", "OX", "가"
-    fontFamily: 'BMJUA',
-    fontSize: 18,
-    color: AppColors.textPrimary,
-  );
   static const TextStyle input = TextStyle(
     // 입력칸 글자
     fontFamily: 'Pretendard',
@@ -114,5 +114,11 @@ class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: AppColors.textSecondary,
+  );
+  static const TextStyle calendarDay = TextStyle(
+    // 달력 날짜 숫자
+    fontFamily: 'Pretendard',
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
   );
 }

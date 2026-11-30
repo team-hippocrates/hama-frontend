@@ -26,6 +26,7 @@ class MyApp extends StatelessWidget {
           color: const Color(0xFFE6F0F8), // 폰 바깥 배경색
           child: Center(
             child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Container(
                 width: 393,
                 height: 852,

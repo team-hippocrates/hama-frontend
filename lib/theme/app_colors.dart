@@ -28,6 +28,9 @@ class AppColors {
   static const Color coin = Color(0xFFF2D23C); // 코인 동그라미
   static const Color coinText = Color(0xFF7A5A00);
   static const Color danger = Color(0xFFB4483A); // "2일 지남" 같은 경고 글자
-
   static const Color chip = Color(0xFFF1EFE7); // 분야 태그 배경
+  static const Color surfaceMuted = Color(0xFFF4F2EA); // 달력 이전/다음 달 버튼
+  static const Color todayBorder = Color(0xFFE3D64A); // 오늘 날짜 테두리
+  static const Color textCalendar = Color(0xFF3B4654); // 달력 날짜 글자
+  static const Color textFuture = Color(0xFF6E7884); // 아직 안 온 날짜
 }
