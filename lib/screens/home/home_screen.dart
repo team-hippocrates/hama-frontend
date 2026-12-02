@@ -1,6 +1,7 @@
 import '../attendance/attendance_screen.dart';
 import 'package:flutter/material.dart';
 import '../../models/review_item.dart';
+import '../../services/user_service.dart';
 import 'widgets/home_header.dart';
 import 'widgets/review_card.dart';
 import 'widgets/stat_card.dart';
@@ -8,10 +9,6 @@ import 'widgets/today_quiz_card.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  // TODO(백엔드): 유저 정보 API 연결 후 실제 값으로 교체 (닉네임, 보유 코인)
-  static const _nickname = '히포크라테스';
-  static const _coin = 128;
 
   // TODO(백엔드): 출석·정답률 API 연결 후 실제 값으로 교체
   static const _streakDays = 6;
@@ -36,7 +33,17 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const HomeHeader(nickname: _nickname, coin: _coin),
+            // 닉네임·코인은 UserService 값이 바뀌면 자동으로 다시 그려져요
+            ValueListenableBuilder(
+              valueListenable: UserService.profile,
+              builder: (context, profile, _) => ValueListenableBuilder(
+                valueListenable: UserService.coin,
+                builder: (context, coin, _) => HomeHeader(
+                  nickname: profile?.displayName ?? '하마',
+                  coin: coin,
+                ),
+              ),
+            ),
             const SizedBox(height: 25),
             TodayQuizCard(
               onContinue: () {

@@ -69,7 +69,7 @@ class _QuizScreenState extends State<QuizScreen> {
           children: [
             const Text('어떤 퀴즈를 풀까요?', style: AppTextStyles.headline),
             const SizedBox(height: 7),
-            const Text('분야는 하마가 8개 중에서 골라 드려요.', style: AppTextStyles.subtitle),
+            const Text('분야는 하마가 4개 중에서 골라 드려요.', style: AppTextStyles.subtitle),
             const SizedBox(height: 24),
             const Text('문제 유형', style: AppTextStyles.sectionLabel),
             const SizedBox(height: 11),

@@ -7,12 +7,8 @@ class QuizService {
 
   // 다음 문제 받기 (GET /api/v1/quizzes/next?type=ox|multiple_choice)
   static Future<Quiz> fetchNext(QuizType type) async {
-    final apiType = type.apiValue;
-    if (apiType == null) {
-      throw ApiException('${type.title}은 아직 준비 중이에요.');
-    }
     try {
-      return await _fetch(apiType);
+      return await _fetch(type.apiValue);
     } on ApiException catch (e) {
       // 409: 다른 유형의 퀴즈를 풀던 중이면 그 문제를 먼저 이어서 풀어요
       final detail = e.detail;

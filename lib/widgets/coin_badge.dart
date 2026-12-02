@@ -5,7 +5,7 @@ import '../theme/app_text_styles.dart';
 class CoinBadge extends StatelessWidget {
   const CoinBadge({super.key, required this.coin});
 
-  final int coin;
+  final int? coin; // null 이면 아직 불러오는 중이라 '-' 로 보여줘요
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,7 @@ class CoinBadge extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text('$coin', style: AppTextStyles.coin),
+          Text(coin?.toString() ?? '-', style: AppTextStyles.coin),
         ],
       ),
     );

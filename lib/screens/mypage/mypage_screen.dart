@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/auth_service.dart';
+import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
@@ -12,18 +13,17 @@ import 'widgets/profile_card.dart';
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
 
-  // TODO(백엔드): profiles 테이블 · 통계 · 코인 API 연결 후 실제 값으로 교체
-  static const _nickname = '히포크라테스';
+  // TODO(백엔드): 통계 API 연결 후 실제 값으로 교체 (닉네임·코인은 UserService 에서 받아와요)
   static const _streakDays = 6;
   static const _accuracy = 86;
   static const _solvedCount = 42;
   static const _solvedThisWeek = 12;
   static const _wrongCount = 4;
-  static const _coin = 128;
   static const _reviewToday = 2;
 
   Future<void> _logout(BuildContext context) async {
     await AuthService.signOut();
+    UserService.clear();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -112,13 +112,16 @@ class MyPageScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            ProfileCard(
-              handle: handle,
-              nickname: _nickname,
-              chips: const ['#$_streakDays일 연속 출석', '#정답률 $_accuracy%'],
-              onEditProfile: () {
-                // TODO: 프로필 수정 화면으로 이동
-              },
+            ValueListenableBuilder(
+              valueListenable: UserService.profile,
+              builder: (context, profile, _) => ProfileCard(
+                handle: handle,
+                nickname: profile?.displayName ?? '하마',
+                chips: const ['#$_streakDays일 연속 출석', '#정답률 $_accuracy%'],
+                onEditProfile: () {
+                  // TODO: 프로필 수정 화면으로 이동
+                },
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -140,14 +143,17 @@ class MyPageScreen extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: MyPageStatCard(
-                    label: '보유 코인',
-                    value: '$_coin',
-                    caption: '샵에서 쓰기 ›',
-                    highlighted: true,
-                    onTap: () {
-                      // TODO: 샵 탭으로 이동
-                    },
+                  child: ValueListenableBuilder(
+                    valueListenable: UserService.coin,
+                    builder: (context, coin, _) => MyPageStatCard(
+                      label: '보유 코인',
+                      value: coin?.toString() ?? '-',
+                      caption: '샵에서 쓰기 ›',
+                      highlighted: true,
+                      onTap: () {
+                        // TODO: 샵 탭으로 이동
+                      },
+                    ),
                   ),
                 ),
               ],
