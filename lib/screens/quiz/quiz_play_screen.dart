@@ -4,6 +4,7 @@ import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
+import 'widgets/quiz_result_view.dart';
 
 // 문제 풀이 화면
 class QuizPlayScreen extends StatefulWidget {
@@ -19,6 +20,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   String? _selected; // 고른 답의 key
   bool _submitting = false;
   QuizResult? _result;
+  String? _submittedAnswer; // 결과 화면에 보여줄 "내 답"
 
   // OX 문제인데 서버가 보기를 안 주면 O/X 를 직접 만들어요
   List<QuizChoice> get _choices {
@@ -42,7 +44,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       if (!mounted) return;
       setState(() {
         _result = result;
-        if (!result.isCorrect) _selected = null; // 다시 고르도록 선택 해제
+        _submittedAnswer = answer;
       });
     } catch (e) {
       if (!mounted) return;
@@ -59,6 +61,33 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final quiz = widget.quiz;
     final result = _result;
     final choices = _choices;
+
+    // 제출했으면 결과 화면 (피그마 "정답이에요!" / "땡! 아쉬워요")
+    if (result != null) {
+      return Scaffold(
+        body: QuizResultView(
+          isCorrect: result.isCorrect,
+          question: quiz.question,
+          myAnswer: _answerLabel(_submittedAnswer),
+          correctAnswer: result.isCorrect
+              ? _answerLabel(result.correctAnswer ?? _submittedAnswer)
+              : null,
+          explanation: result.explanation,
+          earnedCoins: result.earnedCoins,
+          // TODO(백엔드): 연속 정답·복습 단계 정보가 API에 생기면 그 문구로 바꾸기
+          notice: result.isCorrect
+              ? '복습 1단계에 등록됐어요.'
+              : (result.message ?? '해설을 확인하고 다시 풀어보세요.'),
+          onExit: () => Navigator.of(context).pop(false),
+          onNext: () => Navigator.of(context).pop(true),
+          // 틀리면 같은 문제를 다시 풀어요
+          onRetry: () => setState(() {
+            _result = null;
+            _selected = null;
+          }),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -126,23 +155,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                   children: choices.map((c) => _choiceTile(c)).toList(),
                 ),
               const SizedBox(height: 20),
-              if (result != null) ...[
-                _ResultCard(result: result),
-                const SizedBox(height: 20),
-              ],
-              if (result != null && result.isCorrect)
-                PrimaryButton(
-                  text: '다음 문제',
-                  onPressed: () => Navigator.of(context).pop(true),
-                )
-              else
-                // 틀리면 힌트를 보고 같은 문제를 다시 풀어요
-                PrimaryButton(
-                  text: _submitting
-                      ? '채점 중…'
-                      : (result == null ? '정답 제출' : '다시 제출'),
-                  onPressed: _selected == null || _submitting ? null : _submit,
-                ),
+              PrimaryButton(
+                text: _submitting ? '채점 중…' : '정답 제출',
+                onPressed: _selected == null || _submitting ? null : _submit,
+              ),
             ],
           ),
         ),
@@ -150,9 +166,23 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     );
   }
 
+  // 답 key → 화면 글자 ("O · 맞아요", "B. 1446년")
+  String _answerLabel(String? key) {
+    if (key == null) return '-';
+    if (widget.quiz.isOx) {
+      return key.toUpperCase() == 'O' ? 'O · 맞아요' : 'X · 아니에요';
+    }
+    for (final c in _choices) {
+      if (c.key.toUpperCase() == key.toUpperCase()) {
+        return '${c.key}. ${c.content}';
+      }
+    }
+    return key;
+  }
+
   Widget _choiceTile(QuizChoice choice, {bool big = false}) {
     final selected = choice.key == _selected;
-    final locked = (_result?.isCorrect ?? false) || _submitting;
+    final locked = _submitting;
     final showOxContent = big; // OX는 글자를 크게, 객관식은 번호 + 내용
 
     return GestureDetector(
@@ -192,46 +222,6 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                   ),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.result});
-
-  final QuizResult result;
-
-  @override
-  Widget build(BuildContext context) {
-    final correct = result.isCorrect;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: correct ? AppColors.blueLight : const Color(0xFFFBEAE7),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Text(
-            correct ? '정답이에요! 🎉' : '아쉬워요, 틀렸어요',
-            style: AppTextStyles.cardTitle.copyWith(
-              color: correct ? AppColors.blueDeep : AppColors.danger,
-            ),
-          ),
-          if (!correct && result.correctAnswer != null)
-            Text('정답: ${result.correctAnswer}', style: AppTextStyles.body),
-          if (result.explanation != null && result.explanation!.isNotEmpty)
-            Text(
-              correct ? result.explanation! : '힌트: ${result.explanation!}',
-              style: AppTextStyles.optionDesc.copyWith(height: 1.5),
-            ),
-          if (!correct) Text('다시 골라서 제출해 보세요.', style: AppTextStyles.caption),
-          if (result.earnedCoins > 0)
-            Text('+${result.earnedCoins} 코인', style: AppTextStyles.caption),
-        ],
       ),
     );
   }
