@@ -4,7 +4,7 @@ class AuthService {
   AuthService._();
 
   static GoTrueClient get _auth => Supabase.instance.client.auth;
-    // 로그인한 사용자의 이메일
+  // 로그인한 사용자의 이메일
   static String? get currentEmail => _auth.currentUser?.email;
 
   // 로그인되어 있는지 (앱을 껐다 켜도 유지돼요)
