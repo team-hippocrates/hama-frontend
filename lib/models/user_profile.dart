@@ -12,6 +12,12 @@ class UserProfile {
     return name.isNotEmpty ? name : email.split('@').first;
   }
 
+  // 닉네임이 비어 있으면 [fallback] 으로 채운 새 프로필
+  UserProfile withNicknameFallback(String? fallback) {
+    if ((nickname?.trim() ?? '').isNotEmpty) return this;
+    return UserProfile(id: id, email: email, nickname: fallback);
+  }
+
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final profile = json['profile'];
     return UserProfile(

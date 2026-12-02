@@ -7,6 +7,13 @@ class AuthService {
   // 로그인한 사용자의 이메일
   static String? get currentEmail => _auth.currentUser?.email;
 
+  // 로그인한 사용자 id
+  static String? get currentUserId => _auth.currentUser?.id;
+
+  // 회원가입 때 저장한 닉네임 (Supabase user_metadata)
+  static String? get signupNickname =>
+      _auth.currentUser?.userMetadata?['nickname'] as String?;
+
   // 로그인되어 있는지 (앱을 껐다 켜도 유지돼요)
   static bool get isLoggedIn => _auth.currentSession != null;
 
@@ -16,6 +23,40 @@ class AuthService {
     required String password,
   }) async {
     await _auth.signInWithPassword(email: email, password: password);
+  }
+
+  // 이메일 회원가입
+  // 아이디·이름·닉네임·생년월일은 Supabase 사용자 정보(user_metadata)에 같이 저장해요
+  // 반환값: 바로 로그인됐으면 true, 메일 인증이 필요하면 false
+  static Future<bool> signUp({
+    required String email,
+    required String password,
+    required String username,
+    required String name,
+    required String nickname,
+    required DateTime birthDate,
+  }) async {
+    final res = await _auth.signUp(
+      email: email,
+      password: password,
+      data: {
+        'username': username,
+        'name': name,
+        'nickname': nickname,
+        'birth_date': birthDate.toIso8601String().substring(
+          0,
+          10,
+        ), // 2000-01-01
+      },
+    );
+    // 메일 인증을 켜 둔 경우, 이미 가입된 이메일이면 에러 대신 identities 가 비어서 와요
+    if (res.user != null && (res.user!.identities?.isEmpty ?? false)) {
+      throw const AuthException(
+        'User already registered',
+        code: 'user_already_exists',
+      );
+    }
+    return res.session != null;
   }
 
   // 로그아웃
