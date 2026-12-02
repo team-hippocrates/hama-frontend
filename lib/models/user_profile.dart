@@ -1,0 +1,23 @@
+// 로그인한 사용자 정보 (GET /api/v1/users/me)
+class UserProfile {
+  const UserProfile({required this.id, required this.email, this.nickname});
+
+  final String id;
+  final String email;
+  final String? nickname; // profiles 테이블에 닉네임이 없으면 null
+
+  // 닉네임이 없으면 이메일 앞부분을 대신 보여줘요
+  String get displayName {
+    final name = nickname?.trim() ?? '';
+    return name.isNotEmpty ? name : email.split('@').first;
+  }
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final profile = json['profile'];
+    return UserProfile(
+      id: json['id'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      nickname: profile is Map ? profile['nickname'] as String? : null,
+    );
+  }
+}
