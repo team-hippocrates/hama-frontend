@@ -15,6 +15,7 @@ class AppColors {
   static const Color blue = Color(0xFF75A5CF); // 메인 버튼
   static const Color blueDeep = Color(0xFF3D6E98); // 강조 글자, 선택된 탭
   static const Color blueLight = Color(0xFFE6F0F8); // 복습 카드, 선택된 탭 배경
+  static const Color blueDisabled = Color(0xFFC7DFF5); // 아직 못 누르는 버튼 ("제출하기")
 
   // 글자
   static const Color textPrimary = Color(0xFF1E2A38); // 기본 글자
@@ -29,6 +30,7 @@ class AppColors {
   static const Color coinText = Color(0xFF7A5A00);
   static const Color danger = Color(0xFFB4483A); // "2일 지남" 같은 경고 글자
   static const Color chip = Color(0xFFF1EFE7); // 분야 태그 배경
+  static const Color difficultyText = Color(0xFF6B6200); // "난이도 중" 태그 글자
   static const Color surfaceMuted = Color(0xFFF4F2EA); // 달력 이전/다음 달 버튼
   static const Color todayBorder = Color(0xFFE3D64A); // 오늘 날짜 테두리
   static const Color textCalendar = Color(0xFF3B4654); // 달력 날짜 글자

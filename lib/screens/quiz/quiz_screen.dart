@@ -43,7 +43,9 @@ class _QuizScreenState extends State<QuizScreen> {
       while (mounted) {
         // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
         final next = await navigator.push<bool>(
-          MaterialPageRoute(builder: (_) => QuizPlayScreen(quiz: quiz)),
+          MaterialPageRoute(
+            builder: (_) => QuizPlayScreen(quiz: quiz, difficulty: _difficulty),
+          ),
         );
         if (next != true || !mounted) break;
         quiz = await QuizService.fetchNext(_type);
