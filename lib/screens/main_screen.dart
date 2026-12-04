@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../services/active_quiz_store.dart';
+import '../services/quiz_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
 import 'home/home_screen.dart';
+import 'quiz/quiz_play_screen.dart';
 import 'quiz/quiz_screen.dart';
 import 'shop/shop_screen.dart';
 import 'mypage/mypage_screen.dart';
@@ -27,6 +30,31 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _refreshUser();
+    // 앱을 켜거나 로그인하자마자 풀던 문제가 있으면 바로 띄워요
+    WidgetsBinding.instance.addPostFrameCallback((_) => _resumeActiveQuiz());
+  }
+
+  Future<void> _resumeActiveQuiz() async {
+    final active = await ActiveQuizStore.load();
+    if (active == null || !mounted) return;
+    try {
+      final navigator = Navigator.of(context);
+      // 진행 중인 문제가 있으면 서버가 그 문제를 그대로 돌려줘요
+      final quiz = await QuizService.fetchNext(active.type);
+      if (!mounted) return;
+      await playQuizzes(
+        navigator,
+        quiz,
+        type: active.type,
+        difficulty: active.difficulty,
+      );
+      if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   // 유저 정보·코인 다시 받아오기 (실패하면 아래에 안내 메시지)

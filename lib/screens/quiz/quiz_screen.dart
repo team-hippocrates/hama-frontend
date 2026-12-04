@@ -30,7 +30,7 @@ class _QuizScreenState extends State<QuizScreen> {
     try {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
-      var quiz = await QuizService.fetchNext(_type);
+      final quiz = await QuizService.fetchNext(_type);
       if (quiz.type != _type.apiValue) {
         messenger.showSnackBar(
           SnackBar(
@@ -40,14 +40,7 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
         );
       }
-      while (mounted) {
-        // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
-        final next = await navigator.push<bool>(
-          MaterialPageRoute(builder: (_) => QuizPlayScreen(quiz: quiz)),
-        );
-        if (next != true || !mounted) break;
-        quiz = await QuizService.fetchNext(_type);
-      }
+      await playQuizzes(navigator, quiz, type: _type, difficulty: _difficulty);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
