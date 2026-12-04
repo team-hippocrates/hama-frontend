@@ -79,6 +79,8 @@ class _PurchaseDialog extends StatelessWidget {
                     child: Image.network(
                       imageUrl,
                       fit: BoxFit.contain,
+                      // 웹: 그림 서버가 CORS를 막아도 <img> 태그로 대신 보여줘요
+                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
