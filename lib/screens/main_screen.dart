@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/active_quiz_store.dart';
+import '../services/attendance_service.dart';
 import '../services/quiz_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
@@ -57,10 +58,10 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  // 유저 정보·코인 다시 받아오기 (실패하면 아래에 안내 메시지)
+  // 유저 정보·코인·출석 다시 받아오기 (실패하면 아래에 안내 메시지)
   Future<void> _refreshUser() async {
     try {
-      await UserService.refresh();
+      await Future.wait([UserService.refresh(), AttendanceService.refresh()]);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(

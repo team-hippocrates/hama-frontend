@@ -1,6 +1,7 @@
 import '../attendance/attendance_screen.dart';
 import 'package:flutter/material.dart';
 import '../../models/review_item.dart';
+import '../../services/attendance_service.dart';
 import '../../services/user_service.dart';
 import 'widgets/home_header.dart';
 import 'widgets/review_card.dart';
@@ -10,9 +11,7 @@ import 'widgets/today_quiz_card.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // TODO(백엔드): 출석·정답률 API 연결 후 실제 값으로 교체
-  static const _streakDays = 6;
-  static const _streakCaption = '내일 7일 달성 시 +5';
+  // TODO(백엔드): 정답률 API가 없어서 아직 가짜 값이에요
   static const _accuracy = 86;
   static const _todaySolved = 7;
   static const _todayCorrect = 6;
@@ -51,7 +50,7 @@ class HomeScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 8),
-            // TODO: 카드를 누르면 출석체크 화면으로 이동 (출석 화면 만든 뒤 연결)
+            // 연속 출석 카드를 누르면 출석체크 화면으로 이동
             Row(
               children: [
                 Expanded(
@@ -61,10 +60,15 @@ class HomeScreen extends StatelessWidget {
                         builder: (_) => const AttendanceScreen(),
                       ),
                     ),
-                    child: const StatCard(
-                      label: '연속 출석',
-                      value: '$_streakDays일째',
-                      caption: _streakCaption,
+                    child: ValueListenableBuilder(
+                      valueListenable: AttendanceService.status,
+                      builder: (context, attendance, _) => StatCard(
+                        label: '연속 출석',
+                        value: attendance == null
+                            ? '-'
+                            : '${attendance.streakDays}일째',
+                        caption: attendance?.nextBonus.short ?? '',
+                      ),
                     ),
                   ),
                 ),
