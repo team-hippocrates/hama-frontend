@@ -3,13 +3,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
+import '../../services/active_quiz_store.dart';
 import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
 import 'widgets/quiz_result_view.dart';
 
+// 문제를 연달아 풀어요: "다음 문제"를 누르면 같은 유형으로 다음 문제를 받아 이어서 보여줘요
+// 퀴즈 탭에서 시작할 때, 앱을 다시 켜서 풀던 문제로 돌아올 때 같이 써요
+Future<void> playQuizzes(
+  NavigatorState navigator,
+  Quiz firstQuiz, {
+  required QuizType type,
+  required QuizDifficulty difficulty,
+}) async {
+  var quiz = firstQuiz;
+  while (navigator.mounted) {
+    // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
+    final next = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => QuizPlayScreen(quiz: quiz, difficulty: difficulty),
+      ),
+    );
+    if (next != true || !navigator.mounted) break;
+    // TODO(백엔드): 난이도(difficulty)는 API에 아직 없어서 보내지 않아요
+    quiz = await QuizService.fetchNext(type);
+  }
+}
+
 // 문제 풀이 화면
+// 정답을 맞히기 전에는 나갈 수 없어요 (X, 뒤로 가기 모두 막아요)
 class QuizPlayScreen extends StatefulWidget {
   const QuizPlayScreen({
     super.key,
@@ -29,6 +53,31 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   bool _submitting = false;
   QuizResult? _result;
   String? _submittedAnswer; // 결과 화면에 보여줄 "내 답"
+
+  // 정답을 맞혔을 때만 나갈 수 있어요 (틀리면 같은 문제를 다시 풀어야 해요)
+  bool get _solved => _result?.isCorrect ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 풀던 문제로 기록해 둬요 (앱을 껐다 켜거나 다시 로그인하면 이 문제로 돌아와요)
+    final type = QuizType.values.firstWhere(
+      (t) => t.apiValue == widget.quiz.type,
+      orElse: () => QuizType.ox,
+    );
+    ActiveQuizStore.save(type, widget.difficulty);
+  }
+
+  // 아직 못 풀었으면 안내만 하고 그대로 있어요
+  void _tryExit([bool? result]) {
+    if (_solved) {
+      Navigator.of(context).pop(result ?? false);
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('문제를 풀어야 나갈 수 있어요')));
+  }
 
   // OX 문제인데 서버가 보기를 안 주면 O/X 를 직접 만들어요
   List<QuizChoice> get _choices {
@@ -50,6 +99,8 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     try {
       final result = await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
+      if (result.isCorrect) await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
+      if (!mounted) return;
       setState(() {
         _result = result;
         _submittedAnswer = answer;
@@ -66,6 +117,17 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _solved,
+      // 안드로이드 뒤로 가기·브라우저 뒤로 가기도 막아요
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tryExit();
+      },
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final quiz = widget.quiz;
     final result = _result;
     final choices = _choices;
@@ -86,7 +148,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
           notice: result.isCorrect
               ? '복습 1단계에 등록됐어요.'
               : (result.message ?? '해설을 확인하고 다시 풀어보세요.'),
-          onExit: () => Navigator.of(context).pop(false),
+          onExit: () => _tryExit(false),
           onNext: () => Navigator.of(context).pop(true),
           // 틀리면 같은 문제를 다시 풀어요
           onRetry: () => setState(() {
@@ -119,7 +181,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: GestureDetector(
-                        onTap: () => Navigator.of(context).pop(false),
+                        onTap: _tryExit,
                         behavior: HitTestBehavior.opaque,
                         child: SizedBox(
                           width: 24,
