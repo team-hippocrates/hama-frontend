@@ -32,17 +32,45 @@ Future<void> playQuizzes(
   }
 }
 
+// 복습 문제를 차례로 풀어요: 맞히고 "다음 문제"를 누르면 다음 복습으로 넘어가요
+Future<void> playReviews(
+  NavigatorState navigator,
+  List<DueReview> reviews,
+) async {
+  for (final review in reviews) {
+    if (!navigator.mounted) return;
+    final next = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            QuizPlayScreen.review(quiz: review.quiz, reviewId: review.reviewId),
+      ),
+    );
+    if (next != true) return;
+  }
+}
+
 // 문제 풀이 화면
-// 정답을 맞히기 전에는 나갈 수 없어요 (X, 뒤로 가기 모두 막아요)
+// 일반 퀴즈는 정답을 맞히기 전에는 나갈 수 없어요 (X, 뒤로 가기 모두 막아요)
+// 복습(reviewId 있음)은 언제든 나갈 수 있어요
 class QuizPlayScreen extends StatefulWidget {
   const QuizPlayScreen({
     super.key,
     required this.quiz,
-    required this.difficulty,
-  });
+    required QuizDifficulty this.difficulty,
+  }) : reviewId = null;
+
+  // 복습 문제 풀기 (POST /api/v1/reviews/{reviewId}/submit 으로 채점)
+  const QuizPlayScreen.review({
+    super.key,
+    required this.quiz,
+    required int this.reviewId,
+  }) : difficulty = null;
 
   final Quiz quiz;
-  final QuizDifficulty difficulty; // 퀴즈 화면에서 고른 난이도 (태그에 보여줘요)
+  final QuizDifficulty? difficulty; // 퀴즈 화면에서 고른 난이도 (태그에 보여줘요)
+  final int? reviewId;
+
+  bool get isReview => reviewId != null;
 
   @override
   State<QuizPlayScreen> createState() => _QuizPlayScreenState();
@@ -56,21 +84,24 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
   // 정답을 맞혔을 때만 나갈 수 있어요 (틀리면 같은 문제를 다시 풀어야 해요)
   bool get _solved => _result?.isCorrect ?? false;
+  bool get _canExit => widget.isReview || _solved;
 
   @override
   void initState() {
     super.initState();
+    final difficulty = widget.difficulty;
+    if (difficulty == null) return; // 복습은 기록하지 않아요
     // 풀던 문제로 기록해 둬요 (앱을 껐다 켜거나 다시 로그인하면 이 문제로 돌아와요)
     final type = QuizType.values.firstWhere(
       (t) => t.apiValue == widget.quiz.type,
       orElse: () => QuizType.ox,
     );
-    ActiveQuizStore.save(type, widget.difficulty);
+    ActiveQuizStore.save(type, difficulty);
   }
 
   // 아직 못 풀었으면 안내만 하고 그대로 있어요
   void _tryExit([bool? result]) {
-    if (_solved) {
+    if (_canExit) {
       Navigator.of(context).pop(result ?? false);
       return;
     }
@@ -97,9 +128,14 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     if (answer == null || _submitting) return;
     setState(() => _submitting = true);
     try {
-      final result = await QuizService.submit(widget.quiz.id, answer);
+      final reviewId = widget.reviewId;
+      final result = reviewId != null
+          ? await QuizService.submitReview(reviewId, answer)
+          : await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
-      if (result.isCorrect) await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
+      if (result.isCorrect && !widget.isReview) {
+        await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
+      }
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -118,7 +154,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _solved,
+      canPop: _canExit,
       // 안드로이드 뒤로 가기·브라우저 뒤로 가기도 막아요
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _tryExit();
@@ -146,7 +182,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
           earnedCoins: result.earnedCoins,
           // TODO(백엔드): 연속 정답·복습 단계 정보가 API에 생기면 그 문구로 바꾸기
           notice: result.isCorrect
-              ? '복습 1단계에 등록됐어요.'
+              ? (widget.isReview ? '복습을 완료했어요.' : '복습 1단계에 등록됐어요.')
               : (result.message ?? '해설을 확인하고 다시 풀어보세요.'),
           onExit: () => _tryExit(false),
           onNext: () => Navigator.of(context).pop(true),
@@ -208,7 +244,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                           ),
                         // TODO(백엔드): 문제 응답에 난이도가 없어서 고른 난이도를 보여줘요
                         _tag(
-                          '난이도 ${widget.difficulty.label}',
+                          widget.isReview
+                              ? '복습'
+                              : '난이도 ${widget.difficulty?.label ?? ''}',
                           background: AppColors.yellow,
                           color: AppColors.difficultyText,
                         ),

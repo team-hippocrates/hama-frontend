@@ -1,6 +1,9 @@
 import '../attendance/attendance_screen.dart';
 import 'package:flutter/material.dart';
+import '../../models/quiz.dart';
 import '../../models/review_item.dart';
+import '../../services/review_service.dart';
+import '../quiz/quiz_play_screen.dart';
 import '../../services/attendance_service.dart';
 import '../../services/user_service.dart';
 import 'widgets/home_header.dart';
@@ -16,12 +19,33 @@ class HomeScreen extends StatelessWidget {
   static const _todaySolved = 7;
   static const _todayCorrect = 6;
 
-  // TODO(백엔드): 복습 목록 API 연결 후 실제 값으로 교체
-  static const _overdueCount = 4;
-  static const _reviewItems = [
-    ReviewItem(question: '조선 최초의 한글 소설은?', dueLabel: '2일 지남', isOverdue: true),
-    ReviewItem(question: '인플레이션의 뜻은?', dueLabel: '오늘', isOverdue: false),
-  ];
+  Future<void> _startReviews(
+    BuildContext context,
+    List<DueReview> reviews,
+  ) async {
+    await playReviews(Navigator.of(context), reviews);
+    // 복습을 맞히면 목록이 줄고 코인이 늘어서 다시 받아와요
+    try {
+      await Future.wait([ReviewService.refresh(), UserService.refresh()]);
+    } catch (_) {}
+  }
+
+  String _reviewTitle(List<DueReview>? reviews) {
+    if (reviews == null) return '복습할 문제를 불러오는 중이에요';
+    if (reviews.isEmpty) return '오늘은 복습할 문제가 없어요';
+    final today = DateTime.now();
+    final overdue = reviews.where((r) => r.daysOverdue(today) > 0).length;
+    return overdue > 0 ? '기한 지난 문제 $overdue개' : '오늘 복습할 문제 ${reviews.length}개';
+  }
+
+  ReviewItem _reviewRow(DueReview review) {
+    final days = review.daysOverdue(DateTime.now());
+    return ReviewItem(
+      question: review.quiz.question,
+      dueLabel: days > 0 ? '$days일 지남' : '오늘',
+      isOverdue: days > 0,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +108,22 @@ class HomeScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 12),
-            // TODO: 카드를 누르면 복습 화면으로 이동 (복습 화면 만든 뒤 연결)
-            const ReviewCard(overdueCount: _overdueCount, items: _reviewItems),
+            // 복습 카드를 누르면 밀린 것부터 차례로 복습해요
+            ValueListenableBuilder(
+              valueListenable: ReviewService.due,
+              builder: (context, reviews, _) => GestureDetector(
+                onTap: reviews == null || reviews.isEmpty
+                    ? null
+                    : () => _startReviews(context, reviews),
+                child: ReviewCard(
+                  title: _reviewTitle(reviews),
+                  items: [
+                    for (final r in (reviews ?? const <DueReview>[]).take(2))
+                      _reviewRow(r),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

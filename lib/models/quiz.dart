@@ -85,3 +85,32 @@ class QuizResult {
     );
   }
 }
+
+// 복습할 문제 하나 (GET /api/v1/reviews/due 의 reviews[])
+class DueReview {
+  const DueReview({
+    required this.reviewId,
+    required this.reviewDay,
+    required this.dueDate,
+    required this.quiz,
+  });
+
+  final int reviewId;
+  final int reviewDay; // 처음 맞힌 날로부터 며칠째 복습인지 (0, 3, 7, 14, 30)
+  final DateTime dueDate; // 복습할 날 (날짜만)
+  final Quiz quiz;
+
+  // 오늘 기준 며칠 지났는지 (0이면 오늘, 양수면 기한 지남)
+  int daysOverdue(DateTime today) =>
+      DateTime(today.year, today.month, today.day).difference(dueDate).inDays;
+
+  factory DueReview.fromJson(Map<String, dynamic> json) {
+    final due = DateTime.tryParse('${json['due_date']}') ?? DateTime.now();
+    return DueReview(
+      reviewId: json['review_id'] as int,
+      reviewDay: json['review_day'] as int? ?? 0,
+      dueDate: DateTime(due.year, due.month, due.day),
+      quiz: Quiz.fromJson(json['quiz'] as Map<String, dynamic>),
+    );
+  }
+}
