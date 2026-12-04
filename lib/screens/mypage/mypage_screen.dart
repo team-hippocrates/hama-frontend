@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
 import '../auth/login_screen.dart';
+import '../quiz/quiz_play_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
 import 'widgets/profile_card.dart';
@@ -15,13 +16,11 @@ import 'widgets/profile_card.dart';
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
 
-  // TODO(백엔드): 통계 API 연결 후 실제 값으로 교체 (닉네임·코인은 UserService 에서 받아와요)
-  static const _streakDays = 6;
+  // TODO(백엔드): 통계 API 연결 후 실제 값으로 교체 (닉네임·코인·출석·복습은 서버 값이에요)
   static const _accuracy = 86;
   static const _solvedCount = 42;
   static const _solvedThisWeek = 12;
   static const _wrongCount = 4;
-  static const _reviewToday = 2;
 
   Future<void> _logout(BuildContext context) async {
     await AuthService.signOut();
@@ -63,6 +62,21 @@ class MyPageScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // 복습 일정: 밀린 것부터 차례로 복습 (홈 복습 카드와 같아요)
+  Future<void> _openReviews(BuildContext context) async {
+    final reviews = ReviewService.due.value;
+    if (reviews == null || reviews.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('오늘은 복습할 문제가 없어요')));
+      return;
+    }
+    await playReviews(Navigator.of(context), reviews);
+    try {
+      await Future.wait([ReviewService.refresh(), UserService.refresh()]);
+    } catch (_) {}
   }
 
   void _openAttendance(BuildContext context) {
@@ -121,7 +135,10 @@ class MyPageScreen extends StatelessWidget {
               builder: (context, profile, _) => ProfileCard(
                 handle: handle,
                 nickname: profile?.displayName ?? '하마',
-                chips: const ['#$_streakDays일 연속 출석', '#정답률 $_accuracy%'],
+                chips: [
+                  '#${AttendanceService.status.value?.streakDays ?? 0}일 연속 출석',
+                  '#정답률 $_accuracy%',
+                ],
                 onEditProfile: () {
                   // TODO: 프로필 수정 화면으로 이동
                 },
@@ -163,45 +180,53 @@ class MyPageScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            MyPageMenu(
-              items: [
-                MyPageMenuItem(
-                  iconPath: 'assets/icons/ic_note.svg',
-                  title: '오답 노트',
-                  badge: '$_wrongCount',
-                  onTap: () {
-                    // TODO: 오답 노트 화면으로 이동
-                  },
-                ),
-                MyPageMenuItem(
-                  iconPath: 'assets/icons/ic_review.svg',
-                  title: '복습 일정',
-                  trailingText: '오늘 $_reviewToday개',
-                  onTap: () {
-                    // TODO: 복습 화면으로 이동
-                  },
-                ),
-                MyPageMenuItem(
-                  iconPath: 'assets/icons/ic_calendar.svg',
-                  title: '출석 체크',
-                  trailingText: '$_streakDays일째',
-                  onTap: () => _openAttendance(context),
-                ),
-                MyPageMenuItem(
-                  iconPath: 'assets/icons/ic_sticker.svg',
-                  title: '스티커 보관함',
-                  onTap: () {
-                    // TODO: 스티커 보관함 화면으로 이동
-                  },
-                ),
-                MyPageMenuItem(
-                  iconPath: 'assets/icons/ic_bell.svg',
-                  title: '알림 설정',
-                  onTap: () {
-                    // TODO: 알림 설정 화면으로 이동
-                  },
-                ),
-              ],
+            // 출석·복습 값이 바뀌면 메뉴 옆 숫자도 다시 그려요
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                AttendanceService.status,
+                ReviewService.due,
+              ]),
+              builder: (context, _) => MyPageMenu(
+                items: [
+                  MyPageMenuItem(
+                    iconPath: 'assets/icons/ic_note.svg',
+                    title: '오답 노트',
+                    badge: '$_wrongCount',
+                    onTap: () {
+                      // TODO: 오답 노트 화면으로 이동
+                    },
+                  ),
+                  MyPageMenuItem(
+                    iconPath: 'assets/icons/ic_review.svg',
+                    title: '복습 일정',
+                    trailingText: ReviewService.due.value == null
+                        ? ''
+                        : '오늘 ${ReviewService.due.value!.length}개',
+                    onTap: () => _openReviews(context),
+                  ),
+                  MyPageMenuItem(
+                    iconPath: 'assets/icons/ic_calendar.svg',
+                    title: '출석 체크',
+                    trailingText:
+                        '${AttendanceService.status.value?.streakDays ?? 0}일째',
+                    onTap: () => _openAttendance(context),
+                  ),
+                  MyPageMenuItem(
+                    iconPath: 'assets/icons/ic_sticker.svg',
+                    title: '스티커 보관함',
+                    onTap: () {
+                      // TODO: 스티커 보관함 화면으로 이동
+                    },
+                  ),
+                  MyPageMenuItem(
+                    iconPath: 'assets/icons/ic_bell.svg',
+                    title: '알림 설정',
+                    onTap: () {
+                      // TODO: 알림 설정 화면으로 이동
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
         ),
