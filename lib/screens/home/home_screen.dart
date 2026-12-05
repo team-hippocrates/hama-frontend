@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/quiz.dart';
 import '../../models/review_item.dart';
 import '../../services/review_service.dart';
+import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../../services/attendance_service.dart';
 import '../../services/user_service.dart';
@@ -69,9 +70,8 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 25),
             TodayQuizCard(
-              onContinue: () {
-                // TODO: 퀴즈 화면으로 이동 (퀴즈 화면 만든 뒤 연결)
-              },
+              // 풀던 문제가 있으면 그 문제로, 없으면 퀴즈 탭으로
+              onContinue: () => MainScreen.continueQuiz(context),
             ),
             const SizedBox(height: 8),
             // 연속 출석 카드를 누르면 출석체크 화면으로 이동

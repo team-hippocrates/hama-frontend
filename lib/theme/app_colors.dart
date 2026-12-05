@@ -35,4 +35,5 @@ class AppColors {
   static const Color todayBorder = Color(0xFFE3D64A); // 오늘 날짜 테두리
   static const Color textCalendar = Color(0xFF3B4654); // 달력 날짜 글자
   static const Color textFuture = Color(0xFF6E7884); // 아직 안 온 날짜
+  static const Color toggleOff = Color(0xFFDAD6CB); // 꺼진 토글 바탕
 }
