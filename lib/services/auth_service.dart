@@ -14,6 +14,25 @@ class AuthService {
   static String? get signupNickname =>
       _auth.currentUser?.userMetadata?['nickname'] as String?;
 
+  // 회원가입 때 저장한 아이디·이름·생년월일 (Supabase user_metadata)
+  static Map<String, dynamic> get _meta =>
+      _auth.currentUser?.userMetadata ?? const {};
+  static String? get signupUsername => _meta['username'] as String?;
+  static String? get signupName => _meta['name'] as String?;
+  static DateTime? get signupBirthDate =>
+      DateTime.tryParse(_meta['birth_date'] as String? ?? '');
+
+  // 닉네임·이름 바꾸기 (Supabase user_metadata 에 저장)
+  // TODO(백엔드): 프로필 수정 API가 생기면 서버에 저장하도록 바꾸기
+  static Future<void> updateProfile({
+    required String nickname,
+    required String name,
+  }) async {
+    await _auth.updateUser(
+      UserAttributes(data: {'nickname': nickname, 'name': name}),
+    );
+  }
+
   // 로그인되어 있는지 (앱을 껐다 켜도 유지돼요)
   static bool get isLoggedIn => _auth.currentSession != null;
 

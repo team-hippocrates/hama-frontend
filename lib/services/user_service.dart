@@ -26,14 +26,14 @@ class UserService {
 
     await Future.wait([
       run(() async {
-        // TODO(백엔드): 가입할 때 닉네임이 profiles 테이블에 안 들어가서,
-        // 비어 있으면 회원가입 때 저장한 닉네임(user_metadata)을 대신 써요
+        // TODO(백엔드): 가입 닉네임이 profiles 테이블에 안 들어가고 프로필 수정 API도 없어서,
+        // 회원가입·프로필 수정 때 저장한 닉네임(user_metadata)을 먼저 써요 (없으면 서버 값)
         final fallback = AuthService.signupNickname;
         try {
           final json = await ApiClient.get('/api/v1/users/me');
           profile.value = UserProfile.fromJson(
             json,
-          ).withNicknameFallback(fallback);
+          ).withPreferredNickname(fallback);
         } catch (e) {
           // profiles 줄이 아예 없어서 실패해도 로그인 정보로 보여줘요
           final id = AuthService.currentUserId;

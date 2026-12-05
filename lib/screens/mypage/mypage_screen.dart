@@ -7,11 +7,12 @@ import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
-import '../auth/login_screen.dart';
+import '../auth/logout.dart';
 import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../shop/sticker_storage_screen.dart';
 import 'notification_settings_screen.dart';
+import 'profile_edit_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
 import 'widgets/profile_card.dart';
@@ -24,18 +25,6 @@ class MyPageScreen extends StatelessWidget {
   static const _solvedCount = 42;
   static const _solvedThisWeek = 12;
   static const _wrongCount = 4;
-
-  Future<void> _logout(BuildContext context) async {
-    await AuthService.signOut();
-    UserService.clear();
-    AttendanceService.clear();
-    ReviewService.clear();
-    if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
-  }
 
   void _openSettings(BuildContext context) {
     showModalBottomSheet(
@@ -59,7 +48,7 @@ class MyPageScreen extends StatelessWidget {
             ),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              _logout(context);
+              logoutAndGoToLogin(context);
             },
           ),
         ),
@@ -153,9 +142,9 @@ class MyPageScreen extends StatelessWidget {
                   '#${AttendanceService.status.value?.streakDays ?? 0}일 연속 출석',
                   '#정답률 $_accuracy%',
                 ],
-                onEditProfile: () {
-                  // TODO: 프로필 수정 화면으로 이동
-                },
+                onEditProfile: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ProfileEditScreen()),
+                ),
               ),
             ),
             const SizedBox(height: 12),
