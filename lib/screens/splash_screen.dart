@@ -18,10 +18,28 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
-    Future.delayed(SplashScreen.duration, _goNext);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _start();
+  }
+
+  // 그림을 다 불러온 뒤부터 1.5초를 세요 (처음 켤 때 하마 그림이 늦게 뜨지 않게)
+  Future<void> _start() async {
+    try {
+      await Future.wait([
+        precacheImage(const AssetImage('assets/images/hama_wave.png'), context),
+        precacheImage(const AssetImage('assets/images/bulb.png'), context),
+      ]).timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // 그림을 못 불러와도 앱은 넘어가요
+    }
+    await Future.delayed(SplashScreen.duration);
+    _goNext();
   }
 
   void _goNext() {

@@ -19,6 +19,14 @@ class MainScreen extends StatefulWidget {
     context.findAncestorStateOfType<_MainScreenState>()?._onTabTap(index);
   }
 
+  // 홈 "이어서 풀기": 풀던 문제가 있으면 그 문제로, 없으면 퀴즈 탭으로 가요
+  static Future<void> continueQuiz(BuildContext context) async {
+    final state = context.findAncestorStateOfType<_MainScreenState>();
+    if (state == null) return;
+    final resumed = await state._resumeActiveQuiz();
+    if (!resumed && state.mounted) state._onTabTap(1);
+  }
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -41,14 +49,19 @@ class _MainScreenState extends State<MainScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumeActiveQuiz());
   }
 
-  Future<void> _resumeActiveQuiz() async {
+  bool _resuming = false; // 두 번 눌러도 한 번만 열리게
+
+  // 풀던 문제가 있으면 그 문제 화면을 띄워요 (없으면 false)
+  Future<bool> _resumeActiveQuiz() async {
+    if (_resuming) return true;
     final active = await ActiveQuizStore.load();
-    if (active == null || !mounted) return;
+    if (active == null || !mounted) return false;
+    _resuming = true;
     try {
       final navigator = Navigator.of(context);
       // 진행 중인 문제가 있으면 서버가 그 문제를 그대로 돌려줘요
       final quiz = await QuizService.fetchNext(active.type);
-      if (!mounted) return;
+      if (!mounted) return true;
       await playQuizzes(
         navigator,
         quiz,
@@ -57,11 +70,15 @@ class _MainScreenState extends State<MainScreen> {
       );
       if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      _resuming = false;
     }
+    return true;
   }
 
   // 유저 정보·코인·출석 다시 받아오기 (실패하면 아래에 안내 메시지)
