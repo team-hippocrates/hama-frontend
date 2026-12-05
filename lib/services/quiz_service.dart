@@ -17,9 +17,20 @@ class QuizService {
           detail['active_quiz_type'] is String) {
         return _fetch(detail['active_quiz_type'] as String);
       }
+      // 404: 이 유형은 남은 문제를 다 풀었어요 (서버는 이미 푼 문제를 다시 내지 않아요)
+      if (e.statusCode == 404) {
+        throw ApiException(
+          noMoreQuizMessage(type),
+          statusCode: 404,
+          detail: e.detail,
+        );
+      }
       rethrow;
     }
   }
+
+  static String noMoreQuizMessage(QuizType type) =>
+      '${type.title} 문제를 모두 풀었어요! 새 문제가 곧 추가돼요';
 
   static Future<Quiz> _fetch(String apiType) async {
     final json = await ApiClient.get(
