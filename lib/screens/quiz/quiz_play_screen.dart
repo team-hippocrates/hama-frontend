@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
+import '../../models/wrong_note.dart';
 import '../../services/active_quiz_store.dart';
+import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -135,6 +137,18 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       if (!mounted) return;
       if (result.isCorrect && !widget.isReview) {
         await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
+      }
+      if (!result.isCorrect) {
+        // 틀린 문제는 오답 노트에 적어 둬요
+        await WrongNoteService.record(
+          WrongNote(
+            quizId: widget.quiz.id,
+            question: widget.quiz.question,
+            myAnswer: _answerText(answer),
+            wrongAt: DateTime.now(),
+            categoryName: widget.quiz.categoryName,
+          ),
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -411,6 +425,15 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   }
 
   // 답 key → 화면 글자 ("O · 맞아요", "B. 1446년")
+  // 오답 노트에 적을 내 답: 보기 번호 없이 내용만 ("구운몽", OX는 "O"/"X")
+  String _answerText(String key) {
+    if (widget.quiz.isOx) return key.toUpperCase();
+    for (final c in _choices) {
+      if (c.key.toUpperCase() == key.toUpperCase()) return c.content;
+    }
+    return key;
+  }
+
   String _answerLabel(String? key) {
     if (key == null) return '-';
     if (widget.quiz.isOx) {

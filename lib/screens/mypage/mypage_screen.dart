@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/review_service.dart';
 import '../../services/user_service.dart';
+import '../../services/wrong_note_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
@@ -13,6 +14,7 @@ import '../quiz/quiz_play_screen.dart';
 import '../shop/sticker_storage_screen.dart';
 import 'notification_settings_screen.dart';
 import 'profile_edit_screen.dart';
+import 'wrong_note_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
 import 'widgets/profile_card.dart';
@@ -24,7 +26,6 @@ class MyPageScreen extends StatelessWidget {
   static const _accuracy = 86;
   static const _solvedCount = 42;
   static const _solvedThisWeek = 12;
-  static const _wrongCount = 4;
 
   void _openSettings(BuildContext context) {
     showModalBottomSheet(
@@ -69,6 +70,12 @@ class MyPageScreen extends StatelessWidget {
     try {
       await Future.wait([ReviewService.refresh(), UserService.refresh()]);
     } catch (_) {}
+  }
+
+  void _openWrongNote(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const WrongNoteScreen()));
   }
 
   void _openAttendance(BuildContext context) {
@@ -158,12 +165,16 @@ class MyPageScreen extends StatelessWidget {
                     caption: '이번 주 +$_solvedThisWeek',
                   ),
                 ),
-                const Expanded(
-                  child: MyPageStatCard(
-                    label: '오답 노트',
-                    value: '$_wrongCount개',
-                    caption: '복습 기다리는 중',
-                    captionColor: AppColors.danger,
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: WrongNoteService.notes,
+                    builder: (context, notes, _) => MyPageStatCard(
+                      label: '오답 노트',
+                      value: notes == null ? '-' : '${notes.length}개',
+                      caption: '복습 기다리는 중',
+                      captionColor: AppColors.danger,
+                      onTap: () => _openWrongNote(context),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -186,16 +197,17 @@ class MyPageScreen extends StatelessWidget {
               listenable: Listenable.merge([
                 AttendanceService.status,
                 ReviewService.due,
+                WrongNoteService.notes,
               ]),
               builder: (context, _) => MyPageMenu(
                 items: [
                   MyPageMenuItem(
                     iconPath: 'assets/icons/ic_note.svg',
                     title: '오답 노트',
-                    badge: '$_wrongCount',
-                    onTap: () {
-                      // TODO: 오답 노트 화면으로 이동
-                    },
+                    badge: (WrongNoteService.notes.value?.isEmpty ?? true)
+                        ? null
+                        : '${WrongNoteService.notes.value!.length}',
+                    onTap: () => _openWrongNote(context),
                   ),
                   MyPageMenuItem(
                     iconPath: 'assets/icons/ic_review.svg',
