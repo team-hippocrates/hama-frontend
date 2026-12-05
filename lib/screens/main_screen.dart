@@ -14,6 +14,11 @@ import 'mypage/mypage_screen.dart';
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
+  // 아래 탭 옮기기 (0 홈, 1 퀴즈, 2 샵, 3 마이페이지) — 탭 안 화면에서 불러요
+  static void selectTab(BuildContext context, int index) {
+    context.findAncestorStateOfType<_MainScreenState>()?._onTabTap(index);
+  }
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }

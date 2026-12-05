@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'screens/auth/login_screen.dart';
-import 'screens/main_screen.dart';
-import 'services/auth_service.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
@@ -31,7 +29,7 @@ class MyApp extends StatelessWidget {
       title: '똑똑하마',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: AuthService.isLoggedIn ? const MainScreen() : const LoginScreen(),
+      home: const SplashScreen(), // 잠깐 보여준 뒤 홈/로그인으로 넘어가요
       builder: (context, child) {
         if (!kIsWeb) return child!; // 앱에서는 그대로
 

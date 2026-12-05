@@ -8,6 +8,7 @@ class AppTextField extends StatelessWidget {
     super.key,
     required this.hint,
     this.controller,
+    this.focusNode,
     this.obscureText = false,
     this.keyboardType,
     this.height,
@@ -23,6 +24,7 @@ class AppTextField extends StatelessWidget {
 
   final String hint; // 안내 문구
   final TextEditingController? controller; // 입력한 글자를 꺼내 쓰는 도구
+  final FocusNode? focusNode; // 엔터로 다음 칸에 옮겨 갈 때 써요
   final bool obscureText; // true면 비밀번호처럼 ●●● 로 가림
   final TextInputType? keyboardType; // 키보드 종류 (이메일, 숫자 등)
   final double? height; // 입력칸 높이 (없으면 글자 크기에 맞춰요)
@@ -39,6 +41,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       obscureText: obscureText,
       keyboardType: keyboardType,
       onChanged: onChanged,
