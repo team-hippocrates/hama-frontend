@@ -11,6 +11,7 @@ import '../auth/login_screen.dart';
 import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../shop/sticker_storage_screen.dart';
+import 'notification_settings_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
 import 'widgets/profile_card.dart';
@@ -230,9 +231,11 @@ class MyPageScreen extends StatelessWidget {
                   MyPageMenuItem(
                     iconPath: 'assets/icons/ic_bell.svg',
                     title: '알림 설정',
-                    onTap: () {
-                      // TODO: 알림 설정 화면으로 이동
-                    },
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationSettingsScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ),

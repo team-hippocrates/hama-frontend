@@ -5,6 +5,7 @@ import '../../models/sticker.dart';
 import '../../services/shop_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../widgets/sub_page_header.dart';
 import 'widgets/owned_sticker_card.dart';
 
 enum _Sort { recent, count, name }
@@ -87,7 +88,7 @@ class _StickerStorageScreenState extends State<StickerStorageScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(20, top, 20, 24),
                 children: [
-                  _header(),
+                  const SubPageHeader(title: '스티커 보관함'),
                   const SizedBox(height: 21),
                   _summary(),
                   const SizedBox(height: 16),
@@ -124,32 +125,6 @@ class _StickerStorageScreenState extends State<StickerStorageScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  // 뒤로 가기(24x24) + "스티커 보관함"
-  Widget _header() {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: Padding(
-              // 피그마: 24 칸 안에서 화살표가 왼쪽 8, 위 5 (+선 굵기 바깥 1.1)
-              padding: const EdgeInsets.only(left: 6.9, top: 3.9),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: SvgPicture.asset('assets/icons/ic_back.svg'),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text('스티커 보관함', style: AppTextStyles.jua(24, lineHeight: 30)),
-      ],
     );
   }
 
