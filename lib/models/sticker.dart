@@ -44,3 +44,64 @@ class StickerPurchase {
         message: json['message'] as String? ?? '구매했어요!',
       );
 }
+
+// 내가 산 아이템 한 번 (GET /api/v1/users/me/items 의 items[])
+class UserItem {
+  const UserItem({
+    required this.itemId,
+    required this.name,
+    required this.imageUrl,
+    required this.purchasedAt,
+  });
+
+  final int itemId;
+  final String name;
+  final String imageUrl;
+  final DateTime purchasedAt;
+
+  factory UserItem.fromJson(Map<String, dynamic> json) => UserItem(
+    itemId: json['item_id'] as int,
+    name: json['name'] as String? ?? '',
+    imageUrl: json['image_url'] as String? ?? '',
+    purchasedAt:
+        DateTime.tryParse(json['purchased_at'] as String? ?? '')?.toLocal() ??
+        DateTime.now(),
+  );
+}
+
+// 보관함에 보여줄 스티커 한 종류 (같은 스티커를 여러 번 샀으면 count 가 늘어요)
+class OwnedSticker {
+  const OwnedSticker({
+    required this.itemId,
+    required this.name,
+    required this.imageUrl,
+    required this.count,
+    required this.lastPurchasedAt,
+  });
+
+  final int itemId;
+  final String name;
+  final String imageUrl;
+  final int count;
+  final DateTime lastPurchasedAt; // 가장 최근에 산 날
+
+  // 산 기록을 스티커 종류별로 묶어요 (최근에 산 순서)
+  static List<OwnedSticker> group(List<UserItem> items) {
+    final byId = <int, OwnedSticker>{};
+    for (final item in items) {
+      final prev = byId[item.itemId];
+      byId[item.itemId] = OwnedSticker(
+        itemId: item.itemId,
+        name: item.name,
+        imageUrl: item.imageUrl,
+        count: (prev?.count ?? 0) + 1,
+        lastPurchasedAt:
+            prev != null && prev.lastPurchasedAt.isAfter(item.purchasedAt)
+            ? prev.lastPurchasedAt
+            : item.purchasedAt,
+      );
+    }
+    return byId.values.toList()
+      ..sort((a, b) => b.lastPurchasedAt.compareTo(a.lastPurchasedAt));
+  }
+}

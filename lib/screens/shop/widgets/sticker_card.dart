@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/sticker.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/sticker_image.dart';
 
 // 스티커 카드 (피그마 "똑똑 SHOP - 스티커", 170x208)
 // 위 그림 칸 + 이름 + "30코인 구매" 버튼
@@ -46,16 +47,7 @@ class StickerCard extends StatelessWidget {
               color: imageBackground,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Image.network(
-              sticker.imageUrl,
-              fit: BoxFit.contain,
-              // 웹: 그림 서버가 CORS를 막아도 <img> 태그로 대신 보여줘요
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.image_not_supported_outlined,
-                color: AppColors.textHint,
-              ),
-            ),
+            child: StickerImage(name: sticker.name, imageUrl: sticker.imageUrl),
           ),
           const SizedBox(height: 10),
           Padding(

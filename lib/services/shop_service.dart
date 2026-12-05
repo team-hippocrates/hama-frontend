@@ -20,4 +20,13 @@ class ShopService {
     );
     return StickerPurchase.fromJson(json);
   }
+
+  // 내가 산 스티커 (GET /api/v1/users/me/items) → 종류별로 묶어서
+  static Future<List<OwnedSticker>> fetchMyStickers() async {
+    final json = await ApiClient.get('/api/v1/users/me/items');
+    final list = json['items'] as List? ?? const [];
+    return OwnedSticker.group([
+      for (final item in list) UserItem.fromJson(item as Map<String, dynamic>),
+    ]);
+  }
 }

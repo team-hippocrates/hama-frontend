@@ -8,7 +8,9 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
 import '../auth/login_screen.dart';
+import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
+import '../shop/sticker_storage_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
 import 'widgets/profile_card.dart';
@@ -83,6 +85,17 @@ class MyPageScreen extends StatelessWidget {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const AttendanceScreen()));
+  }
+
+  // 스티커 보관함: "샵 가기"를 누르면 닫고 샵 탭으로 옮겨요
+  void _openStickerStorage(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StickerStorageScreen(
+          onGoShop: () => MainScreen.selectTab(context, 2),
+        ),
+      ),
+    );
   }
 
   @override
@@ -171,9 +184,7 @@ class MyPageScreen extends StatelessWidget {
                       value: coin?.toString() ?? '-',
                       caption: '샵에서 쓰기 ›',
                       highlighted: true,
-                      onTap: () {
-                        // TODO: 샵 탭으로 이동
-                      },
+                      onTap: () => MainScreen.selectTab(context, 2),
                     ),
                   ),
                 ),
@@ -214,9 +225,7 @@ class MyPageScreen extends StatelessWidget {
                   MyPageMenuItem(
                     iconPath: 'assets/icons/ic_sticker.svg',
                     title: '스티커 보관함',
-                    onTap: () {
-                      // TODO: 스티커 보관함 화면으로 이동
-                    },
+                    onTap: () => _openStickerStorage(context),
                   ),
                   MyPageMenuItem(
                     iconPath: 'assets/icons/ic_bell.svg',

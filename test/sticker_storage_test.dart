@@ -1,0 +1,28 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_hama/models/sticker.dart';
+
+void main() {
+  UserItem item(int id, String name, String at) => UserItem.fromJson({
+    'item_id': id,
+    'name': name,
+    'image_url': 'https://example.com/$id.png',
+    'purchased_at': at,
+  });
+
+  test('같은 스티커는 한 장으로 묶고 개수·최근 획득일을 세요', () {
+    final stickers = OwnedSticker.group([
+      item(1, '쿠키먹는 하마', '2026-11-20T10:00:00Z'),
+      item(2, '하트 하마', '2026-11-05T10:00:00Z'),
+      item(1, '쿠키먹는 하마', '2026-11-02T10:00:00Z'),
+    ]);
+
+    expect(stickers.map((s) => s.name), ['쿠키먹는 하마', '하트 하마']);
+    expect(stickers.first.count, 2);
+    expect(stickers.first.lastPurchasedAt.day, 20);
+    expect(stickers.last.count, 1);
+  });
+
+  test('산 게 없으면 빈 목록', () {
+    expect(OwnedSticker.group(const []), isEmpty);
+  });
+}

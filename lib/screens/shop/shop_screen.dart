@@ -6,6 +6,7 @@ import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/coin_badge.dart';
+import 'sticker_storage_screen.dart';
 import 'widgets/purchase_dialog.dart';
 import 'widgets/sticker_card.dart';
 
@@ -125,8 +126,11 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
               ),
               GestureDetector(
-                // TODO: 스티커 보관함 화면 만든 뒤 연결
-                onTap: () => _showSnack('스티커 보관함은 준비 중이에요'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const StickerStorageScreen(),
+                  ),
+                ),
                 child: Text(
                   '보관함',
                   style: AppTextStyles.noto(

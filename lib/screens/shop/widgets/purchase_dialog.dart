@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/sticker_image.dart';
 
 // 구매 확인 팝업 (피그마 "똑똑 SHOP - 구매 확인 팝업", 310 너비)
 // "구매하기"를 누르면 true, 닫기·취소면 false/null 을 돌려줘요
@@ -76,13 +77,7 @@ class _PurchaseDialog extends StatelessWidget {
                       color: AppColors.yellow,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: Image.network(
-                      imageUrl,
-                      fit: BoxFit.contain,
-                      // 웹: 그림 서버가 CORS를 막아도 <img> 태그로 대신 보여줘요
-                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
+                    child: StickerImage(name: name, imageUrl: imageUrl),
                   ),
                   const SizedBox(height: 12),
                   Row(
