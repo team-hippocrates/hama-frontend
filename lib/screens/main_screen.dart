@@ -3,6 +3,7 @@ import '../services/active_quiz_store.dart';
 import '../services/attendance_service.dart';
 import '../services/quiz_service.dart';
 import '../services/review_service.dart';
+import '../services/wrong_note_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
 import 'home/home_screen.dart';
@@ -88,6 +89,7 @@ class _MainScreenState extends State<MainScreen> {
         UserService.refresh(),
         AttendanceService.refresh(),
         ReviewService.refresh(),
+        WrongNoteService.load(),
       ]);
     } catch (e) {
       if (!mounted) return;
