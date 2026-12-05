@@ -29,6 +29,24 @@ class QuizService {
     return Quiz.fromJson(json);
   }
 
+  // 복습할 문제 목록 (GET /api/v1/reviews/due) — 오늘 것 + 기한 지난 것
+  static Future<List<DueReview>> fetchDueReviews() async {
+    final json = await ApiClient.get('/api/v1/reviews/due');
+    final list = json['reviews'] as List? ?? const [];
+    return [
+      for (final item in list) DueReview.fromJson(item as Map<String, dynamic>),
+    ];
+  }
+
+  // 복습 답 제출 (POST /api/v1/reviews/{id}/submit)
+  static Future<QuizResult> submitReview(int reviewId, String answer) async {
+    final json = await ApiClient.post(
+      '/api/v1/reviews/$reviewId/submit',
+      body: {'answer': answer},
+    );
+    return QuizResult.fromJson(json);
+  }
+
   // 답 제출 (POST /api/v1/quizzes/{id}/submit)
   static Future<QuizResult> submit(int quizId, String answer) async {
     final json = await ApiClient.post(

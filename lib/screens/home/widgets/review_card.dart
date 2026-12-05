@@ -4,13 +4,9 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 
 class ReviewCard extends StatelessWidget {
-  const ReviewCard({
-    super.key,
-    required this.overdueCount,
-    required this.items,
-  });
+  const ReviewCard({super.key, required this.title, required this.items});
 
-  final int overdueCount; // 기한 지난 문제 수
+  final String title; // "기한 지난 문제 4개"
   final List<ReviewItem> items; // 카드에 보여줄 복습 문제들
 
   @override
@@ -30,8 +26,8 @@ class ReviewCard extends StatelessWidget {
             style: AppTextStyles.label.copyWith(color: AppColors.blueDeep),
           ),
           const SizedBox(height: 8),
-          Text('기한 지난 문제 $overdueCount개', style: AppTextStyles.cardTitle),
-          const SizedBox(height: 10),
+          Text(title, style: AppTextStyles.cardTitle),
+          if (items.isNotEmpty) const SizedBox(height: 10),
           Column(
             spacing: 8,
             children: items.map((item) => _ReviewRow(item: item)).toList(),
