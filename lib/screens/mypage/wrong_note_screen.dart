@@ -80,14 +80,10 @@ class _WrongNoteScreenState extends State<WrongNoteScreen> {
                   padding: EdgeInsets.only(top: 80),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (entries.isEmpty) ...[
-                if (due.isNotEmpty) ...[
-                  const SizedBox(height: 21),
-                  _padded(_summary(due)),
-                ],
-                _empty(),
-              ] else
-                ..._content(entries, due),
+              else if (entries.isEmpty)
+                _empty()
+              else
+                ..._content(entries),
             ],
           );
         },
@@ -127,7 +123,9 @@ class _WrongNoteScreenState extends State<WrongNoteScreen> {
     );
   }
 
-  List<Widget> _content(List<WrongNoteEntry> entries, List<DueReview> due) {
+  List<Widget> _content(List<WrongNoteEntry> entries) {
+    // 요약 카드는 오답 중 오늘 복습할 문제만 세요 (피그마: "오늘 복습할 문제 2개" = "복습 대기 2")
+    final due = [for (final e in entries) ?e.review];
     // 분야별 개수 (많은 순, 같으면 이름순)
     final categories = <String, int>{};
     for (final e in entries) {
@@ -139,7 +137,7 @@ class _WrongNoteScreenState extends State<WrongNoteScreen> {
         final c = categories[b]! - categories[a]!;
         return c != 0 ? c : a.compareTo(b);
       });
-    final dueCount = entries.where((e) => e.isDue).length;
+    final dueCount = due.length;
 
     // 고른 분야가 사라졌으면 전체로
     final filter =
@@ -196,7 +194,7 @@ class _WrongNoteScreenState extends State<WrongNoteScreen> {
     ];
   }
 
-  // 하늘색 요약 카드: "오늘 복습할 문제 N개" + 복습 시작
+  // 하늘색 요약 카드: "오늘 복습할 문제 N개" + 복습 시작 (오답 중 오늘 복습할 것만)
   Widget _summary(List<DueReview> due) {
     return Container(
       padding: const EdgeInsets.all(18),
