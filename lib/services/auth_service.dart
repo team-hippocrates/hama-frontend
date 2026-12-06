@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
@@ -43,6 +44,30 @@ class AuthService {
   }) async {
     await _auth.signInWithPassword(email: email, password: password);
   }
+
+  static const _nativeRecoveryRedirect = 'smart-hama://auth/password-recovery';
+
+  static Stream<AuthState> get authChanges => _auth.onAuthStateChange;
+
+  static Future<void> sendPasswordResetEmail(String email) {
+    final redirect = kIsWeb
+        ? Uri.base.resolve('/').toString()
+        : _nativeRecoveryRedirect;
+    return _auth.resetPasswordForEmail(email, redirectTo: redirect);
+  }
+
+  static Future<void> updateRecoveredPassword(
+    String userId,
+    String password,
+  ) async {
+    if (_auth.currentUser?.id != userId) {
+      throw const AuthException('Recovery session is no longer available.');
+    }
+    await _auth.updateUser(UserAttributes(password: password));
+  }
+
+  static Future<void> signOutAfterPasswordReset() =>
+      _auth.signOut(scope: SignOutScope.global);
 
   // 이메일 회원가입
   // 아이디·이름·닉네임·생년월일은 Supabase 사용자 정보(user_metadata)에 같이 저장해요

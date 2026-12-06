@@ -6,6 +6,7 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../main_screen.dart';
+import 'password_recovery_screen.dart';
 import 'signup/signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -138,9 +139,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             color: AppColors.divider,
                           ),
                           GestureDetector(
-                            onTap: () {
-                              // TODO: 비밀번호 찾기 (이번 버전 미구현 — 숨길지 결정 필요)
-                            },
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => PasswordResetRequestScreen(
+                                  initialEmail: _emailController.text,
+                                ),
+                              ),
+                            ),
                             child: const Text(
                               '비밀번호 찾기',
                               style: AppTextStyles.link,
