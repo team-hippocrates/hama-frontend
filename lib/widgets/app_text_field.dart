@@ -9,6 +9,8 @@ class AppTextField extends StatelessWidget {
     this.controller,
     this.obscureText = false,
     this.keyboardType,
+    this.textInputAction,
+    this.onSubmitted,
   });
 
   final String hint; // 안내 문구
@@ -16,12 +18,17 @@ class AppTextField extends StatelessWidget {
   final bool obscureText; // true면 비밀번호처럼 ●●● 로 가림
   final TextInputType? keyboardType; // 키보드 종류 (이메일, 숫자 등)
 
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
       obscureText: obscureText,
       keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      onSubmitted: onSubmitted,
       style: AppTextStyles.input,
       decoration: InputDecoration(
         hintText: hint,
