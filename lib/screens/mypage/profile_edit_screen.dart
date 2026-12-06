@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/sub_page_header.dart';
 import '../auth/logout.dart';
+import '../auth/password_recovery_screen.dart';
 
 // 프로필 수정 (피그마 "마이페이지 - 프로필 수정")
 // 닉네임·이름만 바꿀 수 있고, 아이디·생년월일은 잠겨 있어요
@@ -328,8 +329,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   // 비밀번호 변경 (흰 줄, 열쇠 + 글자 + >)
   Widget _passwordRow() {
     return GestureDetector(
-      // TODO: 비밀번호 변경 화면 (피그마 "비밀번호 재설정") 만든 뒤 연결
-      onTap: () => _showSnack('비밀번호 변경은 준비 중이에요'),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PasswordResetRequestScreen(
+            initialEmail: AuthService.currentEmail ?? '',
+          ),
+        ),
+      ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
         decoration: BoxDecoration(
