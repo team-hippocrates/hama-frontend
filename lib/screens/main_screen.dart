@@ -1,3 +1,4 @@
+import '../models/quiz_options.dart';
 import 'package:flutter/material.dart';
 import '../services/active_quiz_store.dart';
 import '../services/attendance_service.dart';
@@ -84,13 +85,18 @@ class _MainScreenState extends State<MainScreen> {
     try {
       final navigator = Navigator.of(context);
       // 진행 중인 문제가 있으면 서버가 그 문제를 그대로 돌려줘요
-      final quiz = await QuizService.fetchNext(active.type);
+      final quiz = await QuizService.fetchActive();
       if (!mounted) return true;
+      if (quiz == null) return false;
       await playQuizzes(
         navigator,
         quiz,
-        type: active.type,
-        difficulty: active.difficulty,
+        type: quiz.isOx ? QuizType.ox : QuizType.multipleChoice,
+        difficulty: QuizDifficulty.values.firstWhere(
+          (difficulty) => difficulty.apiValue == quiz.difficulty,
+          orElse: () => active.difficulty,
+        ),
+        categoryId: quiz.difficulty == null ? null : quiz.categoryId,
       );
       if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
     } catch (e) {
