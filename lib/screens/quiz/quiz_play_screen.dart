@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
-import '../../models/wrong_note.dart';
-import '../../services/active_quiz_store.dart';
 import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
@@ -29,8 +27,7 @@ Future<void> playQuizzes(
       ),
     );
     if (next != true || !navigator.mounted) break;
-    // TODO(백엔드): 난이도(difficulty)는 API에 아직 없어서 보내지 않아요
-    quiz = await QuizService.fetchNext(type);
+    quiz = await QuizService.fetchNext(type, difficulty: difficulty);
   }
 }
 
@@ -88,19 +85,6 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   bool get _solved => _result?.isCorrect ?? false;
   bool get _canExit => widget.isReview || _solved;
 
-  @override
-  void initState() {
-    super.initState();
-    final difficulty = widget.difficulty;
-    if (difficulty == null) return; // 복습은 기록하지 않아요
-    // 풀던 문제로 기록해 둬요 (앱을 껐다 켜거나 다시 로그인하면 이 문제로 돌아와요)
-    final type = QuizType.values.firstWhere(
-      (t) => t.apiValue == widget.quiz.type,
-      orElse: () => QuizType.ox,
-    );
-    ActiveQuizStore.save(type, difficulty);
-  }
-
   // 아직 못 풀었으면 안내만 하고 그대로 있어요
   void _tryExit([bool? result]) {
     if (_canExit) {
@@ -135,20 +119,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
           ? await QuizService.submitReview(reviewId, answer)
           : await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
-      if (result.isCorrect && !widget.isReview) {
-        await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
-      }
-      if (!result.isCorrect) {
-        // 틀린 문제는 오답 노트에 적어 둬요
-        await WrongNoteService.record(
-          WrongNote(
-            quizId: widget.quiz.id,
-            question: widget.quiz.question,
-            myAnswer: _answerText(answer),
-            wrongAt: DateTime.now(),
-            categoryName: widget.quiz.categoryName,
-          ),
-        );
+      if (!result.isCorrect && !widget.isReview) {
+        // 서버가 오답을 기록해요 → 오답 노트 개수를 새로 받아요 (실패해도 괜찮아요)
+        WrongNoteService.load().ignore();
       }
       if (!mounted) return;
       setState(() {
@@ -256,11 +229,11 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                             background: AppColors.blueLight,
                             color: AppColors.blueDeep,
                           ),
-                        // TODO(백엔드): 문제 응답에 난이도가 없어서 고른 난이도를 보여줘요
+                        // 문제의 실제 난이도 (없으면 고른 난이도)
                         _tag(
                           widget.isReview
                               ? '복습'
-                              : '난이도 ${widget.difficulty?.label ?? ''}',
+                              : '난이도 ${(quiz.difficulty ?? widget.difficulty)?.label ?? ''}',
                           background: AppColors.yellow,
                           color: AppColors.difficultyText,
                         ),
@@ -425,15 +398,6 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   }
 
   // 답 key → 화면 글자 ("O · 맞아요", "B. 1446년")
-  // 오답 노트에 적을 내 답: 보기 번호 없이 내용만 ("구운몽", OX는 "O"/"X")
-  String _answerText(String key) {
-    if (widget.quiz.isOx) return key.toUpperCase();
-    for (final c in _choices) {
-      if (c.key.toUpperCase() == key.toUpperCase()) return c.content;
-    }
-    return key;
-  }
-
   String _answerLabel(String? key) {
     if (key == null) return '-';
     if (widget.quiz.isOx) {

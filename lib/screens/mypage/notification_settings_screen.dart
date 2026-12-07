@@ -2,14 +2,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/notification_settings.dart';
-import '../../services/notification_settings_store.dart';
+import '../../services/notification_settings_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/hama_toggle.dart';
 import '../../widgets/sub_page_header.dart';
 
 // 알림 설정 (피그마 "마이페이지 - 알림 설정")
-// 바꾸는 즉시 기기에 저장돼요
+// 바꾸는 즉시 서버에 저장돼요
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key, this.initialSettings});
 
@@ -33,13 +33,38 @@ class _NotificationSettingsScreenState
   }
 
   Future<void> _load() async {
-    final settings = await NotificationSettingsStore.load();
-    if (mounted) setState(() => _settings = settings);
+    try {
+      final settings = await NotificationSettingsService.load();
+      if (mounted) setState(() => _settings = settings);
+    } catch (e) {
+      _showError(e);
+    }
   }
 
+  // 저장은 차례대로 (빨리 여러 번 눌러도 마지막 값이 남게)
+  Future<void> _saving = Future.value();
+
   void _update(NotificationSettings settings) {
+    final before = _settings;
     setState(() => _settings = settings);
-    NotificationSettingsStore.save(settings);
+    _saving = _saving.then((_) async {
+      try {
+        await NotificationSettingsService.save(settings);
+      } catch (e) {
+        // 저장에 실패하면 되돌려요
+        if (mounted && identical(_settings, settings)) {
+          setState(() => _settings = before);
+        }
+        _showError(e);
+      }
+    });
+  }
+
+  void _showError(Object e) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(e.toString())));
   }
 
   Future<void> _pickQuizTime() async {

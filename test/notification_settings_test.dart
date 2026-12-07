@@ -24,9 +24,18 @@ void main() {
   });
 
   test('빠진 값은 기본값으로 채워요', () {
-    final s = NotificationSettings.fromJson({'event': true});
+    final s = NotificationSettings.fromJson({'event_enabled': true});
     expect(s.event, isTrue);
     expect(s.push, isTrue);
+  });
+
+  test('서버 형식: 시간은 HH:MM', () {
+    final json = const NotificationSettings()
+        .copyWith(dailyQuizTime: const TimeOfDay(hour: 9, minute: 5))
+        .toJson();
+    expect(json['daily_quiz_time'], '09:05');
+    expect(json['coin_enabled'], isTrue);
+    expect(json['quiet_hours_enabled'], isTrue);
   });
 
   test('자정·정오 시간 표시', () {

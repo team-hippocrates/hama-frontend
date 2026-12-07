@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/auth_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/review_service.dart';
+import '../../services/statistics_service.dart';
 import '../../services/user_service.dart';
 import '../../services/wrong_note_service.dart';
 import '../../theme/app_colors.dart';
@@ -21,11 +22,6 @@ import 'widgets/profile_card.dart';
 
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
-
-  // TODO(백엔드): 통계 API 연결 후 실제 값으로 교체 (닉네임·코인·출석·복습은 서버 값이에요)
-  static const _accuracy = 86;
-  static const _solvedCount = 42;
-  static const _solvedThisWeek = 12;
 
   void _openSettings(BuildContext context) {
     showModalBottomSheet(
@@ -49,7 +45,7 @@ class MyPageScreen extends StatelessWidget {
             ),
             onTap: () {
               Navigator.of(sheetContext).pop();
-              logoutAndGoToLogin(context);
+              confirmLogout(context);
             },
           ),
         ),
@@ -140,14 +136,18 @@ class MyPageScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            ValueListenableBuilder(
-              valueListenable: UserService.profile,
-              builder: (context, profile, _) => ProfileCard(
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                UserService.profile,
+                AttendanceService.status,
+                StatisticsService.stats,
+              ]),
+              builder: (context, _) => ProfileCard(
                 handle: handle,
-                nickname: profile?.displayName ?? '하마',
+                nickname: UserService.profile.value?.displayName ?? '하마',
                 chips: [
                   '#${AttendanceService.status.value?.streakDays ?? 0}일 연속 출석',
-                  '#정답률 $_accuracy%',
+                  '#정답률 ${StatisticsService.stats.value?.total.accuracy ?? 0}%',
                 ],
                 onEditProfile: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ProfileEditScreen()),
@@ -158,11 +158,16 @@ class MyPageScreen extends StatelessWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: MyPageStatCard(
-                    label: '푼 문제',
-                    value: '$_solvedCount개',
-                    caption: '이번 주 +$_solvedThisWeek',
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: StatisticsService.stats,
+                    builder: (context, stats, _) => MyPageStatCard(
+                      label: '푼 문제',
+                      value: stats == null
+                          ? '-'
+                          : '${stats.total.solvedQuizCount}개',
+                      caption: '이번 주 +${stats?.thisWeek.solvedQuizCount ?? 0}',
+                    ),
                   ),
                 ),
                 Expanded(

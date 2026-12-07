@@ -30,7 +30,14 @@ class _WrongNoteScreenState extends State<WrongNoteScreen> {
   @override
   void initState() {
     super.initState();
-    if (WrongNoteService.notes.value == null) WrongNoteService.load();
+    // 들어올 때마다 서버에서 새로 받아요 (방금 틀린 문제도 보이게)
+    WrongNoteService.load().catchError((Object e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    });
   }
 
   Future<void> _play(List<DueReview> reviews) async {
@@ -311,7 +318,12 @@ class _WrongCard extends StatelessWidget {
     final note = entry.note;
     final stage = entry.stage;
     final dueLabel = entry.dueLabel(DateTime.now());
-    final overdue = dueLabel != null && dueLabel != '오늘';
+    // 지난 복습은 빨강, 오늘은 파랑, 내일·N일 후는 회색 (피그마)
+    final labelColor = switch (dueLabel) {
+      final l? when l.endsWith('지남') => AppColors.danger,
+      '오늘' => AppColors.blueDeep,
+      _ => AppColors.textSecondary,
+    };
     final showMeta =
         note.categoryName != null || stage != null || dueLabel != null;
 
@@ -359,7 +371,7 @@ class _WrongCard extends StatelessWidget {
                       style: AppTextStyles.noto(
                         12,
                         FontWeight.w700,
-                        color: overdue ? AppColors.danger : AppColors.blueDeep,
+                        color: labelColor,
                         lineHeight: 16,
                       ),
                     ),

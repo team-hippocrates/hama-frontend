@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../services/active_quiz_store.dart';
+import '../models/quiz_options.dart';
 import '../services/attendance_service.dart';
 import '../services/quiz_service.dart';
 import '../services/review_service.dart';
+import '../services/statistics_service.dart';
 import '../services/wrong_note_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
@@ -78,19 +79,20 @@ class _MainScreenState extends State<MainScreen> {
   // 풀던 문제가 있으면 그 문제 화면을 띄워요 (없으면 false)
   Future<bool> _resumeActiveQuiz() async {
     if (_resuming) return true;
-    final active = await ActiveQuizStore.load();
-    if (active == null || !mounted) return false;
     _resuming = true;
     try {
       final navigator = Navigator.of(context);
-      // 진행 중인 문제가 있으면 서버가 그 문제를 그대로 돌려줘요
-      final quiz = await QuizService.fetchNext(active.type);
-      if (!mounted) return true;
+      // 서버에 진행 중인 문제가 있으면 그 문제로 (없으면 null)
+      final quiz = await QuizService.fetchActive();
+      if (quiz == null || !mounted) return false;
       await playQuizzes(
         navigator,
         quiz,
-        type: active.type,
-        difficulty: active.difficulty,
+        type: QuizType.values.firstWhere(
+          (t) => t.apiValue == quiz.type,
+          orElse: () => QuizType.ox,
+        ),
+        difficulty: quiz.difficulty ?? QuizDifficulty.normal,
       );
       if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
     } catch (e) {
@@ -113,6 +115,7 @@ class _MainScreenState extends State<MainScreen> {
         AttendanceService.refresh(),
         ReviewService.refresh(),
         WrongNoteService.load(),
+        StatisticsService.refresh(),
       ]);
     } catch (e) {
       if (!mounted) return;

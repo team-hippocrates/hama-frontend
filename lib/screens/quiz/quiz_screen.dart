@@ -23,14 +23,13 @@ class _QuizScreenState extends State<QuizScreen> {
 
   bool _loading = false;
 
-  // TODO(백엔드): 난이도(_difficulty)는 API에 아직 없어서 보내지 않아요
   Future<void> _requestQuiz() async {
     if (_loading) return;
     setState(() => _loading = true);
     try {
       final navigator = Navigator.of(context);
       final messenger = ScaffoldMessenger.of(context);
-      final quiz = await QuizService.fetchNext(_type);
+      final quiz = await QuizService.fetchNext(_type, difficulty: _difficulty);
       if (quiz.type != _type.apiValue) {
         messenger.showSnackBar(
           SnackBar(
