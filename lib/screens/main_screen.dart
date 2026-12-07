@@ -20,6 +20,15 @@ class MainScreen extends StatefulWidget {
     context.findAncestorStateOfType<_MainScreenState>()?._onTabTap(index);
   }
 
+  // 위에 띄운 화면(프로필 수정 등)에서 샵 "하마 꾸미기"로 바로 가요
+  static void openHamaCustomize(BuildContext context) {
+    ShopScreen.tab.value = 1;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _tabRequest.value = 2;
+  }
+
+  static final _tabRequest = ValueNotifier<int?>(null);
+
   // 홈 "이어서 풀기": 풀던 문제가 있으면 그 문제로, 없으면 퀴즈 탭으로 가요
   static Future<void> continueQuiz(BuildContext context) async {
     final state = context.findAncestorStateOfType<_MainScreenState>();
@@ -45,9 +54,23 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
+    MainScreen._tabRequest.addListener(_onTabRequest);
     _refreshUser();
     // 앱을 켜거나 로그인하자마자 풀던 문제가 있으면 바로 띄워요
     WidgetsBinding.instance.addPostFrameCallback((_) => _resumeActiveQuiz());
+  }
+
+  void _onTabRequest() {
+    final index = MainScreen._tabRequest.value;
+    if (index == null) return;
+    MainScreen._tabRequest.value = null;
+    _onTabTap(index);
+  }
+
+  @override
+  void dispose() {
+    MainScreen._tabRequest.removeListener(_onTabRequest);
+    super.dispose();
   }
 
   bool _resuming = false; // 두 번 눌러도 한 번만 열리게

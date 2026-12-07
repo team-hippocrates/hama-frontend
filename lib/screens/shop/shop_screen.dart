@@ -6,6 +6,7 @@ import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/coin_badge.dart';
+import 'hama_customize_view.dart';
 import 'sticker_storage_screen.dart';
 import 'widgets/purchase_dialog.dart';
 import 'widgets/sticker_card.dart';
@@ -16,6 +17,9 @@ class ShopScreen extends StatefulWidget {
 
   // 미리보기·테스트용: 넣으면 서버에서 받지 않고 이 목록을 보여줘요
   final List<Sticker>? initialStickers;
+
+  // 위 탭 (0 스티커, 1 하마 꾸미기) — 프로필 수정의 "하마 꾸미기"에서 1로 바꿔요
+  static final tab = ValueNotifier<int>(0);
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -85,15 +89,22 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: ShopScreen.tab,
+      builder: (context, tab, _) =>
+          tab == 1 ? HamaCustomizeView(header: _header()) : _stickerTab(),
+    );
+  }
+
+  // 제목 + 보유 코인 + 스티커/하마 꾸미기 탭
+  Widget _header() {
     // 피그마 기준 제목 줄은 위에서 60.5
     final top = math.max(60.5, MediaQuery.paddingOf(context).top + 12);
 
-    return RefreshIndicator(
-      onRefresh: () => Future.wait([_load(), UserService.refresh()]),
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(20, top, 20, 24),
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: Column(
         children: [
-          // 제목 + 보유 코인
           Row(
             children: [
               Text('똑똑 SHOP', style: AppTextStyles.jua(30)),
@@ -111,6 +122,18 @@ class _ShopScreenState extends State<ShopScreen> {
           ),
           const SizedBox(height: 18.5),
           _tabs(),
+        ],
+      ),
+    );
+  }
+
+  Widget _stickerTab() {
+    return RefreshIndicator(
+      onRefresh: () => Future.wait([_load(), UserService.refresh()]),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          _header(),
           const SizedBox(height: 14),
           // 안내 + 보관함
           Row(
@@ -195,12 +218,15 @@ class _ShopScreenState extends State<ShopScreen> {
       ),
       child: Row(
         children: [
-          tab('스티커', selected: true),
-          // TODO(백엔드): 하마 꾸미기 아이템 API가 생기면 탭 화면 만들기
+          tab(
+            '스티커',
+            selected: ShopScreen.tab.value == 0,
+            onTap: () => ShopScreen.tab.value = 0,
+          ),
           tab(
             '하마 꾸미기',
-            selected: false,
-            onTap: () => _showSnack('하마 꾸미기는 준비 중이에요'),
+            selected: ShopScreen.tab.value == 1,
+            onTap: () => ShopScreen.tab.value = 1,
           ),
         ],
       ),

@@ -14,6 +14,7 @@ Future<bool?> showPurchaseDialog(
   required int coin, // 보유 코인
   required int price,
   required String notice, // 버튼 위 안내 두 줄
+  Widget? image, // 노란 네모 안 그림 (없으면 스티커 그림)
 }) {
   return showDialog<bool>(
     context: context,
@@ -25,6 +26,7 @@ Future<bool?> showPurchaseDialog(
       coin: coin,
       price: price,
       notice: notice,
+      image: image,
     ),
   );
 }
@@ -37,6 +39,7 @@ class _PurchaseDialog extends StatelessWidget {
     required this.coin,
     required this.price,
     required this.notice,
+    this.image,
   });
 
   final String category;
@@ -45,6 +48,7 @@ class _PurchaseDialog extends StatelessWidget {
   final int coin;
   final int price;
   final String notice;
+  final Widget? image;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +81,10 @@ class _PurchaseDialog extends StatelessWidget {
                       color: AppColors.yellow,
                       borderRadius: BorderRadius.circular(22),
                     ),
-                    child: StickerImage(name: name, imageUrl: imageUrl),
+                    child: Center(
+                      child:
+                          image ?? StickerImage(name: name, imageUrl: imageUrl),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../main_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
@@ -134,7 +135,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   const SizedBox(height: 8),
                   Center(
                     child: GestureDetector(
-                      onTap: () => _showSnack('하마 꾸미기는 준비 중이에요'),
+                      onTap: () => MainScreen.openHamaCustomize(context),
                       child: Text(
                         '꾸민 하마로 프로필 바꾸기',
                         style: AppTextStyles.noto(
@@ -202,7 +203,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               left: 75, // 218 - 143
               top: 72, // 184 - 112
               child: GestureDetector(
-                onTap: () => _showSnack('하마 꾸미기는 준비 중이에요'),
+                onTap: () => MainScreen.openHamaCustomize(context),
                 child: Container(
                   width: 34,
                   height: 34,

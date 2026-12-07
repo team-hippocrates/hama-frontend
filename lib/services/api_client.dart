@@ -54,6 +54,22 @@ class ApiClient {
     return _decode(res);
   }
 
+  static Future<Map<String, dynamic>> put(String path, {Object? body}) async {
+    final res = await _send(
+      () => http.put(_uri(path), headers: _headers, body: jsonEncode(body)),
+    );
+    return _decode(res);
+  }
+
+  // 응답 본문이 없는 삭제 (204) 도 성공으로 봐요
+  static Future<void> delete(String path) async {
+    final res = await _send(() => http.delete(_uri(path), headers: _headers));
+    if (res.statusCode == 204 || res.bodyBytes.isEmpty) {
+      if (res.statusCode >= 200 && res.statusCode < 300) return;
+    }
+    _decode(res);
+  }
+
   static Future<http.Response> _send(
     Future<http.Response> Function() request,
   ) async {
