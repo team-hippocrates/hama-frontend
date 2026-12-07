@@ -6,6 +6,8 @@ class Quiz {
     required this.question,
     required this.options,
     this.categoryName,
+    this.categoryId,
+    this.difficulty,
   });
 
   final int id;
@@ -13,6 +15,8 @@ class Quiz {
   final String question;
   final List<QuizChoice> options; // 객관식 보기 (OX면 비어 있을 수 있어요)
   final String? categoryName;
+  final int? categoryId;
+  final String? difficulty;
 
   bool get isOx => type == 'ox';
 
@@ -33,6 +37,8 @@ class Quiz {
         for (var i = 0; i < rawOptions.length; i++)
           QuizChoice.fromJson(rawOptions[i], i),
       ],
+      categoryId: data['category_id'] as int?,
+      difficulty: data['difficulty'] as String?,
       categoryName: category is Map
           ? category['name'] as String?
           : (data['category_name'] as String?),

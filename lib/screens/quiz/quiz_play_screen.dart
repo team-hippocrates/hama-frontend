@@ -19,6 +19,7 @@ Future<void> playQuizzes(
   Quiz firstQuiz, {
   required QuizType type,
   required QuizDifficulty difficulty,
+  int? categoryId,
 }) async {
   var quiz = firstQuiz;
   while (navigator.mounted) {
@@ -29,8 +30,11 @@ Future<void> playQuizzes(
       ),
     );
     if (next != true || !navigator.mounted) break;
-    // TODO(백엔드): 난이도(difficulty)는 API에 아직 없어서 보내지 않아요
-    quiz = await QuizService.fetchNext(type);
+    quiz = await QuizService.fetchNext(
+      type,
+      difficulty: categoryId == null ? null : difficulty,
+      categoryId: categoryId,
+    );
   }
 }
 

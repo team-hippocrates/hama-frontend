@@ -13,13 +13,12 @@ enum QuizType {
 
 // 난이도
 enum QuizDifficulty {
-  easy('하'),
-  normal('중'),
-  hard('상');
+  easy('하', 'easy'),
+  normal('중', 'medium'),
+  hard('상', 'hard');
 
-  const QuizDifficulty(this.label);
+  const QuizDifficulty(this.label, this.apiValue);
 
   final String label;
+  final String apiValue;
 }
-
-// TODO(백엔드): 난이도는 아직 API에 없어요. GET /quizzes/next 에 difficulty 추가 요청 예정
