@@ -17,6 +17,7 @@ Future<void> playQuizzes(
   Quiz firstQuiz, {
   required QuizType type,
   required QuizDifficulty difficulty,
+  int? categoryId, // 고른 분야 (없으면 다음 문제도 조건 없이)
 }) async {
   var quiz = firstQuiz;
   while (navigator.mounted) {
@@ -27,7 +28,11 @@ Future<void> playQuizzes(
       ),
     );
     if (next != true || !navigator.mounted) break;
-    quiz = await QuizService.fetchNext(type, difficulty: difficulty);
+    quiz = await QuizService.fetchNext(
+      type,
+      difficulty: categoryId == null ? null : difficulty,
+      categoryId: categoryId,
+    );
   }
 }
 

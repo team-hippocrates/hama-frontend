@@ -93,6 +93,8 @@ class _MainScreenState extends State<MainScreen> {
           orElse: () => QuizType.ox,
         ),
         difficulty: quiz.difficulty ?? QuizDifficulty.normal,
+        // 분야를 골라 받은 문제면 다음 문제도 같은 분야·난이도로 (예전 문제는 조건 없이)
+        categoryId: quiz.difficulty == null ? null : quiz.categoryId,
       );
       if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
     } catch (e) {
