@@ -7,6 +7,7 @@ import '../../widgets/app_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../main_screen.dart';
 import 'password_recovery_screen.dart';
+import 'signup/signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,16 +19,19 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordFocus = FocusNode();
   bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _login() async {
+    if (_isLoading) return; // 엔터를 여러 번 눌러도 한 번만
     FocusScope.of(context).unfocus(); // 키보드 내리기
 
     final email = _emailController.text.trim();
@@ -92,6 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         hint: 'hama@email.com',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
+                        // 엔터 → 비밀번호 칸으로
+                        textInputAction: TextInputAction.next,
+                        onSubmitted: (_) => _passwordFocus.requestFocus(),
                       ),
                       const SizedBox(height: 18),
                       const Text('비밀번호', style: AppTextStyles.body),
@@ -99,7 +106,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       AppTextField(
                         hint: '비밀번호를 입력해 주세요',
                         controller: _passwordController,
+                        focusNode: _passwordFocus,
                         obscureText: true,
+                        // 엔터 → 로그인
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _login(),
                       ),
                       const Spacer(),
                       PrimaryButton(
@@ -111,9 +122,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           GestureDetector(
-                            onTap: () {
-                              // TODO: 회원가입 화면으로 이동
-                            },
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const SignupScreen(),
+                              ),
+                            ),
                             child: const Text(
                               '회원가입',
                               style: AppTextStyles.link,

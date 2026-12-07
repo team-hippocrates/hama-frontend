@@ -1,0 +1,27 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:smart_hama/models/quiz.dart';
+
+void main() {
+  test('복습 목록 한 줄을 읽어요', () {
+    final r = DueReview.fromJson({
+      'review_id': 12,
+      'review_day': 3,
+      'due_date': '2026-12-02',
+      'quiz': {
+        'id': 5,
+        'category_id': 1,
+        'type': 'multiple_choice',
+        'question': '인플레이션의 뜻은?',
+        'options': [
+          {'option_key': 'A', 'content': '물가 상승'},
+          {'option_key': 'B', 'content': '물가 하락'},
+        ],
+      },
+    });
+    expect(r.reviewId, 12);
+    expect(r.quiz.id, 5);
+    expect(r.quiz.options.first.key, 'A');
+    expect(r.daysOverdue(DateTime(2026, 12, 4, 15)), 2);
+    expect(r.daysOverdue(DateTime(2026, 12, 2, 9)), 0);
+  });
+}

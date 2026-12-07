@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/password_recovery_screen.dart';
-import 'screens/main_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
 
@@ -22,19 +22,13 @@ Future<void> main() async {
   }
 
   await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
-  runApp(
-    MyApp(
-      authChanges: AuthService.authChanges,
-      initiallyLoggedIn: AuthService.isLoggedIn,
-    ),
-  );
+  runApp(MyApp(authChanges: AuthService.authChanges));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.authChanges, this.initiallyLoggedIn = false});
+  const MyApp({super.key, this.authChanges});
 
   final Stream<AuthState>? authChanges;
-  final bool initiallyLoggedIn;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -136,7 +130,7 @@ class _MyAppState extends State<MyApp> {
       title: '똑똑하마',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: widget.initiallyLoggedIn ? const MainScreen() : const LoginScreen(),
+      home: const SplashScreen(), // 잠깐 보여준 뒤 홈/로그인으로 넘어가요
       builder: (context, child) {
         if (!kIsWeb) return child!; // 앱에서는 그대로
 

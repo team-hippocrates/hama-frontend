@@ -1,6 +1,12 @@
 import '../attendance/attendance_screen.dart';
 import 'package:flutter/material.dart';
+import '../../models/quiz.dart';
 import '../../models/review_item.dart';
+import '../../services/review_service.dart';
+import '../main_screen.dart';
+import '../quiz/quiz_play_screen.dart';
+import '../../services/attendance_service.dart';
+import '../../services/user_service.dart';
 import 'widgets/home_header.dart';
 import 'widgets/review_card.dart';
 import 'widgets/stat_card.dart';
@@ -9,23 +15,38 @@ import 'widgets/today_quiz_card.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // TODO(백엔드): 유저 정보 API 연결 후 실제 값으로 교체 (닉네임, 보유 코인)
-  static const _nickname = '히포크라테스';
-  static const _coin = 128;
-
-  // TODO(백엔드): 출석·정답률 API 연결 후 실제 값으로 교체
-  static const _streakDays = 6;
-  static const _streakCaption = '내일 7일 달성 시 +5';
+  // TODO(백엔드): 정답률 API가 없어서 아직 가짜 값이에요
   static const _accuracy = 86;
   static const _todaySolved = 7;
   static const _todayCorrect = 6;
 
-  // TODO(백엔드): 복습 목록 API 연결 후 실제 값으로 교체
-  static const _overdueCount = 4;
-  static const _reviewItems = [
-    ReviewItem(question: '조선 최초의 한글 소설은?', dueLabel: '2일 지남', isOverdue: true),
-    ReviewItem(question: '인플레이션의 뜻은?', dueLabel: '오늘', isOverdue: false),
-  ];
+  Future<void> _startReviews(
+    BuildContext context,
+    List<DueReview> reviews,
+  ) async {
+    await playReviews(Navigator.of(context), reviews);
+    // 복습을 맞히면 목록이 줄고 코인이 늘어서 다시 받아와요
+    try {
+      await Future.wait([ReviewService.refresh(), UserService.refresh()]);
+    } catch (_) {}
+  }
+
+  String _reviewTitle(List<DueReview>? reviews) {
+    if (reviews == null) return '복습할 문제를 불러오는 중이에요';
+    if (reviews.isEmpty) return '오늘은 복습할 문제가 없어요';
+    final today = DateTime.now();
+    final overdue = reviews.where((r) => r.daysOverdue(today) > 0).length;
+    return overdue > 0 ? '기한 지난 문제 $overdue개' : '오늘 복습할 문제 ${reviews.length}개';
+  }
+
+  ReviewItem _reviewRow(DueReview review) {
+    final days = review.daysOverdue(DateTime.now());
+    return ReviewItem(
+      question: review.quiz.question,
+      dueLabel: days > 0 ? '$days일 지남' : '오늘',
+      isOverdue: days > 0,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,15 +57,24 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const HomeHeader(nickname: _nickname, coin: _coin),
+            // 닉네임·코인은 UserService 값이 바뀌면 자동으로 다시 그려져요
+            ValueListenableBuilder(
+              valueListenable: UserService.profile,
+              builder: (context, profile, _) => ValueListenableBuilder(
+                valueListenable: UserService.coin,
+                builder: (context, coin, _) => HomeHeader(
+                  nickname: profile?.displayName ?? '하마',
+                  coin: coin,
+                ),
+              ),
+            ),
             const SizedBox(height: 25),
             TodayQuizCard(
-              onContinue: () {
-                // TODO: 퀴즈 화면으로 이동 (퀴즈 화면 만든 뒤 연결)
-              },
+              // 풀던 문제가 있으면 그 문제로, 없으면 퀴즈 탭으로
+              onContinue: () => MainScreen.continueQuiz(context),
             ),
             const SizedBox(height: 8),
-            // TODO: 카드를 누르면 출석체크 화면으로 이동 (출석 화면 만든 뒤 연결)
+            // 연속 출석 카드를 누르면 출석체크 화면으로 이동
             Row(
               children: [
                 Expanded(
@@ -54,10 +84,15 @@ class HomeScreen extends StatelessWidget {
                         builder: (_) => const AttendanceScreen(),
                       ),
                     ),
-                    child: const StatCard(
-                      label: '연속 출석',
-                      value: '$_streakDays일째',
-                      caption: _streakCaption,
+                    child: ValueListenableBuilder(
+                      valueListenable: AttendanceService.status,
+                      builder: (context, attendance, _) => StatCard(
+                        label: '연속 출석',
+                        value: attendance == null
+                            ? '-'
+                            : '${attendance.streakDays}일째',
+                        caption: attendance?.nextBonus.short ?? '',
+                      ),
                     ),
                   ),
                 ),
@@ -73,8 +108,22 @@ class HomeScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 12),
-            // TODO: 카드를 누르면 복습 화면으로 이동 (복습 화면 만든 뒤 연결)
-            const ReviewCard(overdueCount: _overdueCount, items: _reviewItems),
+            // 복습 카드를 누르면 밀린 것부터 차례로 복습해요
+            ValueListenableBuilder(
+              valueListenable: ReviewService.due,
+              builder: (context, reviews, _) => GestureDetector(
+                onTap: reviews == null || reviews.isEmpty
+                    ? null
+                    : () => _startReviews(context, reviews),
+                child: ReviewCard(
+                  title: _reviewTitle(reviews),
+                  items: [
+                    for (final r in (reviews ?? const <DueReview>[]).take(2))
+                      _reviewRow(r),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

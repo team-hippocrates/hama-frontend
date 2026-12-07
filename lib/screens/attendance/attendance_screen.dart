@@ -1,26 +1,51 @@
 import 'package:flutter/material.dart';
+import '../../models/attendance.dart';
+import '../../services/attendance_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import 'widgets/attendance_calendar.dart';
 import 'widgets/reward_card.dart';
 import 'widgets/streak_card.dart';
 
-class AttendanceScreen extends StatelessWidget {
+class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
 
-  // TODO(백엔드): 출석 API 연결 후 실제 값으로 교체
-  static const _streakDays = 6;
+  @override
+  State<AttendanceScreen> createState() => _AttendanceScreenState();
+}
+
+class _AttendanceScreenState extends State<AttendanceScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  // 들어올 때마다 출석 현황을 새로 받아와요 (방금 퀴즈를 맞혀 출석됐을 수 있어서)
+  Future<void> _refresh() async {
+    try {
+      await AttendanceService.refresh();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: AttendanceService.status,
+      builder: (context, attendance, _) => _buildContent(context, attendance),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, Attendance? attendance) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-
-    // TODO(백엔드): 출석한 날짜 목록 API로 교체 (지금은 오늘까지 6일 연속 가짜 데이터)
-    final attendedDates = {
-      for (var i = 0; i < _streakDays; i++)
-        DateTime(today.year, today.month, today.day - i),
-    };
+    final streakDays = attendance?.streakDays ?? 0;
+    final bonus = attendance?.nextBonus;
 
     return Scaffold(
       body: SafeArea(
@@ -47,14 +72,16 @@ class AttendanceScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              // TODO(백엔드): 다음 보너스 문구도 서버 값으로 교체
-              const StreakCard(
-                streakDays: _streakDays,
-                captionPrefix: '내일 출석하면 7일 보너스 ',
-                captionHighlight: '+5 코인',
+              StreakCard(
+                streakDays: streakDays,
+                captionPrefix: bonus?.prefix ?? '',
+                captionHighlight: bonus?.highlight ?? '',
               ),
               const SizedBox(height: 14),
-              AttendanceCalendar(today: today, attendedDates: attendedDates),
+              AttendanceCalendar(
+                today: today,
+                attendedDates: attendance?.dates ?? const {},
+              ),
               const SizedBox(height: 14),
               const Row(
                 spacing: 8,
