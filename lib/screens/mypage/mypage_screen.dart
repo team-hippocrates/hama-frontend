@@ -9,12 +9,12 @@ import '../../services/wrong_note_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
-import '../auth/logout.dart';
 import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../shop/sticker_storage_screen.dart';
 import 'notification_settings_screen.dart';
 import 'profile_edit_screen.dart';
+import 'settings_screen.dart';
 import 'wrong_note_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
@@ -23,34 +23,11 @@ import 'widgets/profile_card.dart';
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
 
+  // 설정 화면 (피그마 "마이페이지 - 설정" 1186:2403)
   void _openSettings(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: ListTile(
-            leading: const Icon(Icons.logout, color: AppColors.danger),
-            title: Text(
-              '로그아웃',
-              style: AppTextStyles.noto(
-                15,
-                FontWeight.w700,
-                color: AppColors.danger,
-              ),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              confirmLogout(context);
-            },
-          ),
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
   }
 
   // 복습 일정: 밀린 것부터 차례로 복습 (홈 복습 카드와 같아요)
