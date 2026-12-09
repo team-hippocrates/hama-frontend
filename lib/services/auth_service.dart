@@ -23,8 +23,7 @@ class AuthService {
   static DateTime? get signupBirthDate =>
       DateTime.tryParse(_meta['birth_date'] as String? ?? '');
 
-  // 닉네임·이름 바꾸기 (Supabase user_metadata 에 저장)
-  // TODO(백엔드): 프로필 수정 API가 생기면 서버에 저장하도록 바꾸기
+  // 닉네임·이름을 로그인 정보(Supabase user_metadata)에도 적어 둬요 (UserService.updateProfile 에서 불러요)
   static Future<void> updateProfile({
     required String nickname,
     required String name,

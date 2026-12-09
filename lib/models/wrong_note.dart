@@ -1,6 +1,6 @@
 import 'quiz.dart';
 
-// 오답 노트에 적어 둔 틀린 문제 하나
+// 오답 노트의 틀린 문제 하나 (GET /api/v1/quizzes/incorrect 의 items[])
 class WrongNote {
   const WrongNote({
     required this.quizId,
@@ -8,38 +8,44 @@ class WrongNote {
     required this.myAnswer,
     required this.wrongAt,
     this.categoryName,
+    this.reviewDay,
+    this.nextReviewDate,
   });
 
   final int quizId;
   final String question;
-  final String myAnswer; // 화면에 보일 내 답 (예: "B. 구운몽", "O · 맞아요")
+  final String myAnswer; // 화면에 보일 내 답 (객관식은 보기 내용, OX는 "O"/"X")
   final DateTime wrongAt; // 마지막으로 틀린 때
-  final String? categoryName; // "역사" (복습 문제는 서버가 분야 이름을 안 줘서 없을 수 있어요)
+  final String? categoryName; // "역사"
+  final int? reviewDay; // 다음 복습 주기 (0·3·7·14·30), 남은 복습이 없으면 null
+  final DateTime? nextReviewDate; // 다음 복습 날 (날짜만)
 
-  // 같은 문제를 또 틀렸을 때: 내 답·시간은 새것으로, 분야는 있는 쪽으로
-  WrongNote mergedWith(WrongNote newer) => WrongNote(
-    quizId: quizId,
-    question: newer.question.isNotEmpty ? newer.question : question,
-    myAnswer: newer.myAnswer,
-    wrongAt: newer.wrongAt,
-    categoryName: newer.categoryName ?? categoryName,
-  );
+  factory WrongNote.fromJson(Map<String, dynamic> json) {
+    final quiz = Quiz.fromJson(json['quiz'] as Map<String, dynamic>);
+    final next = DateTime.tryParse('${json['next_review_date']}');
+    return WrongNote(
+      quizId: quiz.id,
+      question: quiz.question,
+      myAnswer: answerText(quiz, '${json['selected_answer'] ?? '-'}'),
+      wrongAt:
+          DateTime.tryParse('${json['submitted_at']}')?.toLocal() ??
+          DateTime.now(),
+      categoryName: quiz.categoryName,
+      reviewDay: json['review_day'] as int?,
+      nextReviewDate: next == null
+          ? null
+          : DateTime(next.year, next.month, next.day),
+    );
+  }
 
-  Map<String, dynamic> toJson() => {
-    'quiz_id': quizId,
-    'question': question,
-    'my_answer': myAnswer,
-    'wrong_at': wrongAt.toIso8601String(),
-    'category': ?categoryName,
-  };
-
-  factory WrongNote.fromJson(Map<String, dynamic> json) => WrongNote(
-    quizId: json['quiz_id'] as int,
-    question: json['question'] as String? ?? '',
-    myAnswer: json['my_answer'] as String? ?? '-',
-    wrongAt: DateTime.tryParse('${json['wrong_at']}') ?? DateTime.now(),
-    categoryName: json['category'] as String?,
-  );
+  // 서버가 준 답(key)을 화면 글자로: 객관식은 보기 내용, OX는 O/X
+  static String answerText(Quiz quiz, String key) {
+    if (quiz.isOx) return key.toUpperCase();
+    for (final c in quiz.options) {
+      if (c.key.toUpperCase() == key.toUpperCase()) return c.content;
+    }
+    return key;
+  }
 }
 
 // 오답 카드 한 장에 보여줄 것 (오답 + 오늘 복습할 문제면 그 복습 정보)
@@ -60,14 +66,25 @@ class WrongNoteEntry {
     return reviewDays.where((d) => d <= reviewDay).length.clamp(1, 5);
   }
 
-  int? get stage => review == null ? null : stageOf(review!.reviewDay);
+  int? get stage {
+    final day = review?.reviewDay ?? note.reviewDay;
+    return day == null ? null : stageOf(day);
+  }
 
-  // "2일 지남" / "오늘" (복습할 날이 아니면 null)
+  // "2일 지남" / "오늘" / "내일" / "3일 후" (남은 복습이 없으면 null)
   String? dueLabel(DateTime today) {
     final r = review;
-    if (r == null) return null;
-    final days = r.daysOverdue(today);
-    return days > 0 ? '$days일 지남' : '오늘';
+    if (r != null) {
+      final days = r.daysOverdue(today);
+      return days > 0 ? '$days일 지남' : '오늘';
+    }
+    final next = note.nextReviewDate;
+    if (next == null) return null;
+    final days = next
+        .difference(DateTime(today.year, today.month, today.day))
+        .inDays;
+    if (days <= 0) return '오늘';
+    return days == 1 ? '내일' : '$days일 후';
   }
 
   // 오답 목록 + 오늘 복습할 문제 → 카드 목록

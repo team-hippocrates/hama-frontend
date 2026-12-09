@@ -42,33 +42,44 @@ class NotificationSettings {
     doNotDisturb: doNotDisturb ?? this.doNotDisturb,
   );
 
+  // 서버 형식 (PATCH /api/v1/users/me/notifications, 시간은 KST "HH:MM")
   Map<String, dynamic> toJson() => {
-    'push': push,
-    'daily_quiz': dailyQuiz,
-    'daily_quiz_time': dailyQuizTime.hour * 60 + dailyQuizTime.minute,
-    'review': review,
-    'attendance': attendance,
-    'reward': reward,
-    'event': event,
-    'do_not_disturb': doNotDisturb,
+    'push_enabled': push,
+    'daily_quiz_enabled': dailyQuiz,
+    'daily_quiz_time': _hhmm(dailyQuizTime),
+    'review_enabled': review,
+    'attendance_enabled': attendance,
+    'coin_enabled': reward,
+    'event_enabled': event,
+    'quiet_hours_enabled': doNotDisturb,
   };
 
-  // 저장된 값이 없거나 일부가 빠져 있으면 기본값을 써요
+  // 빠진 값은 기본값으로 채워요
   factory NotificationSettings.fromJson(Map<String, dynamic> json) {
     const d = NotificationSettings();
-    final minutes = json['daily_quiz_time'] as int?;
     return NotificationSettings(
-      push: json['push'] as bool? ?? d.push,
-      dailyQuiz: json['daily_quiz'] as bool? ?? d.dailyQuiz,
-      dailyQuizTime: minutes == null
-          ? d.dailyQuizTime
-          : TimeOfDay(hour: minutes ~/ 60 % 24, minute: minutes % 60),
-      review: json['review'] as bool? ?? d.review,
-      attendance: json['attendance'] as bool? ?? d.attendance,
-      reward: json['reward'] as bool? ?? d.reward,
-      event: json['event'] as bool? ?? d.event,
-      doNotDisturb: json['do_not_disturb'] as bool? ?? d.doNotDisturb,
+      push: json['push_enabled'] as bool? ?? d.push,
+      dailyQuiz: json['daily_quiz_enabled'] as bool? ?? d.dailyQuiz,
+      dailyQuizTime:
+          _parseTime(json['daily_quiz_time'] as String?) ?? d.dailyQuizTime,
+      review: json['review_enabled'] as bool? ?? d.review,
+      attendance: json['attendance_enabled'] as bool? ?? d.attendance,
+      reward: json['coin_enabled'] as bool? ?? d.reward,
+      event: json['event_enabled'] as bool? ?? d.event,
+      doNotDisturb: json['quiet_hours_enabled'] as bool? ?? d.doNotDisturb,
     );
+  }
+
+  static String _hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  static TimeOfDay? _parseTime(String? text) {
+    final parts = text?.split(':');
+    if (parts == null || parts.length < 2) return null;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return null;
+    return TimeOfDay(hour: h % 24, minute: m % 60);
   }
 
   // "오후 8:00", "오전 9:05"

@@ -54,6 +54,13 @@ class ApiClient {
     return _decode(res);
   }
 
+  static Future<Map<String, dynamic>> patch(String path, {Object? body}) async {
+    final res = await _send(
+      () => http.patch(_uri(path), headers: _headers, body: jsonEncode(body)),
+    );
+    return _decode(res);
+  }
+
   static Future<Map<String, dynamic>> put(String path, {Object? body}) async {
     final res = await _send(
       () => http.put(_uri(path), headers: _headers, body: jsonEncode(body)),

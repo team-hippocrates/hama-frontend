@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_hama/models/quiz.dart';
 import 'package:smart_hama/models/wrong_note.dart';
-import 'package:smart_hama/services/wrong_note_service.dart';
 
 WrongNote note(int id, {String? cat, String answer = 'A', int day = 1}) =>
     WrongNote(
@@ -52,19 +51,47 @@ void main() {
     expect(entries[2].stage, isNull);
   });
 
-  test('같은 문제를 또 틀리면 내 답은 새것, 분야는 남아요', () {
-    var list = WrongNoteService.upsert(const [], note(1, cat: '역사'));
-    list = WrongNoteService.upsert(list, note(1, answer: 'B', day: 3));
-    expect(list, hasLength(1));
-    expect(list.single.myAnswer, 'B');
-    expect(list.single.categoryName, '역사');
-    expect(list.single.wrongAt, DateTime(2026, 12, 3));
+  test('서버 오답: 객관식 내 답은 보기 내용, 분야·다음 복습 날짜', () {
+    final n = WrongNote.fromJson({
+      'quiz': {
+        'id': 7,
+        'type': 'multiple_choice',
+        'question': '조선 최초의 한글 소설은?',
+        'category_name': '역사',
+        'difficulty': 'easy',
+        'options': [
+          {'option_key': 'A', 'content': '홍길동전'},
+          {'option_key': 'B', 'content': '구운몽'},
+        ],
+      },
+      'selected_answer': 'B',
+      'submitted_at': '2026-12-04T10:00:00Z',
+      'review_day': 3,
+      'next_review_date': '2026-12-08',
+      'status': 'completed',
+    });
+    expect(n.quizId, 7);
+    expect(n.myAnswer, '구운몽');
+    expect(n.categoryName, '역사');
+    expect(n.nextReviewDate, DateTime(2026, 12, 8));
+
+    final entry = WrongNoteEntry(note: n);
+    expect(entry.stage, 2);
+    expect(entry.dueLabel(DateTime(2026, 12, 7)), '내일');
+    expect(entry.dueLabel(DateTime(2026, 12, 5)), '3일 후');
   });
 
-  test('저장했다 다시 읽어도 같아요', () {
-    final n = WrongNote.fromJson(note(7, cat: '과학').toJson());
-    expect(n.quizId, 7);
-    expect(n.categoryName, '과학');
-    expect(WrongNote.fromJson(note(8).toJson()).categoryName, isNull);
+  test('남은 복습이 없으면 단계·날짜 없음, OX 답은 O/X', () {
+    final n = WrongNote.fromJson({
+      'quiz': {'id': 8, 'type': 'ox', 'question': '물은 100도에서 끓는다'},
+      'selected_answer': 'x',
+      'submitted_at': '2026-12-04T10:00:00Z',
+      'review_day': null,
+      'next_review_date': null,
+    });
+    expect(n.myAnswer, 'X');
+    final entry = WrongNoteEntry(note: n);
+    expect(entry.stage, isNull);
+    expect(entry.dueLabel(DateTime(2026, 12, 7)), isNull);
   });
 }

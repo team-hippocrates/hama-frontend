@@ -1,3 +1,5 @@
+import 'quiz_options.dart';
+
 // 서버에서 받은 퀴즈 한 문제
 class Quiz {
   const Quiz({
@@ -16,7 +18,7 @@ class Quiz {
   final List<QuizChoice> options; // 객관식 보기 (OX면 비어 있을 수 있어요)
   final String? categoryName;
   final int? categoryId;
-  final String? difficulty;
+  final QuizDifficulty? difficulty; // 서버 easy/medium/hard
 
   bool get isOx => type == 'ox';
 
@@ -38,10 +40,10 @@ class Quiz {
           QuizChoice.fromJson(rawOptions[i], i),
       ],
       categoryId: data['category_id'] as int?,
-      difficulty: data['difficulty'] as String?,
       categoryName: category is Map
           ? category['name'] as String?
           : (data['category_name'] as String?),
+      difficulty: QuizDifficulty.fromApi(data['difficulty'] as String?),
     );
   }
 }

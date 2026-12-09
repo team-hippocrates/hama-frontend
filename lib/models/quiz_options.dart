@@ -20,5 +20,12 @@ enum QuizDifficulty {
   const QuizDifficulty(this.label, this.apiValue);
 
   final String label;
-  final String apiValue;
+  final String apiValue; // API의 difficulty 값
+
+  static QuizDifficulty? fromApi(String? value) {
+    for (final d in values) {
+      if (d.apiValue == value) return d;
+    }
+    return null;
+  }
 }
