@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/confetti_burst.dart';
 
 // 문제를 제출한 뒤 보여주는 결과 화면 (피그마 "정답이에요!" / "땡! 아쉬워요")
 // 화면 위치 숫자는 피그마 390x844 프레임 기준이에요 (위쪽 상태바 영역 포함)
@@ -59,14 +60,20 @@ class QuizResultView extends StatelessWidget {
       child: Stack(
         children: [
           // 배경 장식
+          // 폭죽: 피그마 그림(왼쪽 16, 위 60, 357x412)이 톡 튀어나오고
+          // 하마(위 111, 높이 130) 가운데에서 색종이가 터져요
           if (isCorrect)
-            Positioned(
-              left: 16,
-              top: 60,
-              child: Image.asset(
-                'assets/images/deco_confetti.png',
-                width: 357,
-                height: 412,
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, constraints) => ConfettiBurst(
+                  origin: Offset(constraints.maxWidth / 2, 176),
+                  decorationRect: const Rect.fromLTWH(16, 60, 357, 412),
+                  decoration: Image.asset(
+                    'assets/images/deco_confetti.png',
+                    width: 357,
+                    height: 412,
+                  ),
+                ),
               ),
             )
           else ...[
