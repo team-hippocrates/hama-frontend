@@ -41,6 +41,19 @@ class QuizResultView extends StatelessWidget {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
     final bottom = math.max(isCorrect ? 40.0 : 36.0, bottomSafe + 8);
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 피그마(844 높이)보다 화면이 낮으면 위쪽 여백부터 줄여 한 화면에 다 보이게 해요
+        final shrink = math.min(
+          math.max(0.0, 844 - constraints.maxHeight),
+          isCorrect ? 87.0 : 97.0,
+        );
+        return _page(bottom, shrink);
+      },
+    );
+  }
+
+  Widget _page(double bottom, double shrink) {
     return DecoratedBox(
       decoration: isCorrect
           ? const BoxDecoration(color: AppColors.yellow)
@@ -58,11 +71,11 @@ class QuizResultView extends StatelessWidget {
             ),
       child: Stack(
         children: [
-          // 배경 장식
+          // 배경 장식 (하마와 같이 위로 올라가요)
           if (isCorrect)
             Positioned(
               left: 16,
-              top: 60,
+              top: 60 - shrink,
               child: Image.asset(
                 'assets/images/deco_confetti.png',
                 width: 357,
@@ -73,7 +86,7 @@ class QuizResultView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 66,
+              top: 66 - shrink,
               child: Center(
                 child: SvgPicture.asset(
                   'assets/icons/hippo_glow.svg',
@@ -85,7 +98,7 @@ class QuizResultView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 40,
+              top: 40 - shrink,
               child: Center(
                 child: Image.asset(
                   'assets/images/deco_drops.png',
@@ -95,30 +108,28 @@ class QuizResultView extends StatelessWidget {
               ),
             ),
           ],
-          LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...(isCorrect ? _correctHero() : _wrongHero()),
-                        isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
-                        const SizedBox(height: 14),
-                        isCorrect ? _correctExplanation() : _wrongExplanation(),
-                        const Spacer(),
-                        const SizedBox(height: 20),
-                        _notice(),
-                        SizedBox(height: isCorrect ? 14 : 12),
-                        _buttons(),
-                      ],
-                    ),
+          // 스크롤 없이 한 화면: 해설이 길 때만 해설 카드 안에서 스크롤
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...(isCorrect ? _correctHero(shrink) : _wrongHero(shrink)),
+                isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
+                const SizedBox(height: 14),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: isCorrect
+                        ? _correctExplanation()
+                        : _wrongExplanation(),
                   ),
                 ),
-              ),
+                const SizedBox(height: 20),
+                _notice(),
+                SizedBox(height: isCorrect ? 14 : 12),
+                _buttons(),
+              ],
             ),
           ),
         ],
@@ -127,8 +138,8 @@ class QuizResultView extends StatelessWidget {
   }
 
   // ── 위쪽 하마 + 제목 ──
-  List<Widget> _correctHero() => [
-    const SizedBox(height: 111),
+  List<Widget> _correctHero(double shrink) => [
+    SizedBox(height: 111 - shrink),
     Center(
       child: Image.asset(
         'assets/images/hama_correct.png',
@@ -178,8 +189,8 @@ class QuizResultView extends StatelessWidget {
     const SizedBox(height: 35),
   ];
 
-  List<Widget> _wrongHero() => [
-    const SizedBox(height: 121),
+  List<Widget> _wrongHero(double shrink) => [
+    SizedBox(height: 121 - shrink),
     Transform.translate(
       offset: const Offset(-3.5, 0),
       child: Center(
@@ -404,6 +415,7 @@ class QuizResultView extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 19, 16, 15),
     decoration: _card(),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 15,
       children: [
@@ -416,9 +428,9 @@ class QuizResultView extends StatelessWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        Text(
+        _scrollable(
           explanation ?? '',
-          style: AppTextStyles.noto(
+          AppTextStyles.noto(
             15,
             FontWeight.w500,
             color: AppColors.textCalendar,
@@ -433,6 +445,7 @@ class QuizResultView extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(19, 18, 19, 19),
     decoration: _card(shadow: true),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 10,
       children: [
@@ -447,9 +460,9 @@ class QuizResultView extends StatelessWidget {
             style: AppTextStyles.noto(13, FontWeight.w700, lineHeight: 18),
           ),
         ),
-        Text(
+        _scrollable(
           explanation ?? '',
-          style: AppTextStyles.noto(
+          AppTextStyles.noto(
             14,
             FontWeight.w500,
             color: AppColors.textCalendar,
@@ -457,6 +470,16 @@ class QuizResultView extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+
+  // 해설 글: 카드에 다 들어가면 그대로, 길면 이 부분만 스크롤
+  Widget _scrollable(String text, TextStyle style) => Flexible(
+    child: SingleChildScrollView(
+      child: SizedBox(
+        width: double.infinity,
+        child: Text(text, style: style),
+      ),
     ),
   );
 
