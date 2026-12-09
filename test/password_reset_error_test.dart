@@ -5,9 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 void main() {
   test('재설정 메일 오류 안내', () {
     expect(
-      passwordResetErrorMessage(
-        const AuthException('rate', statusCode: '429'),
-      ),
+      passwordResetErrorMessage(const AuthException('rate', statusCode: '429')),
       contains('너무 자주'),
     );
     expect(
@@ -16,9 +14,6 @@ void main() {
       ),
       contains('너무 자주'),
     );
-    expect(
-      passwordResetErrorMessage(Exception('net')),
-      contains('잠시 후 다시'),
-    );
+    expect(passwordResetErrorMessage(Exception('net')), contains('잠시 후 다시'));
   });
 }

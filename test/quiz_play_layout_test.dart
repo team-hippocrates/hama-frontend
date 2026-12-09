@@ -22,7 +22,9 @@ Quiz _quiz(String type, String question) => Quiz(
 void main() {
   for (final height in [844.0, 730.0]) {
     for (final type in ['multiple_choice', 'ox']) {
-      testWidgets('문제 화면 $type 높이 $height: 짧으면 한 화면, 길면 전체 스크롤', (tester) async {
+      testWidgets('문제 화면 $type 높이 $height: 짧으면 한 화면, 길면 전체 스크롤', (
+        tester,
+      ) async {
         tester.view.physicalSize = Size(390, height);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);

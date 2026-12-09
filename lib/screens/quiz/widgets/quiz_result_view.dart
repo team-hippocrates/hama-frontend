@@ -108,28 +108,33 @@ class QuizResultView extends StatelessWidget {
               ),
             ),
           ],
-          // 스크롤 없이 한 화면: 해설이 길 때만 해설 카드 안에서 스크롤
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...(isCorrect ? _correctHero(shrink) : _wrongHero(shrink)),
-                isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: isCorrect
-                        ? _correctExplanation()
-                        : _wrongExplanation(),
+          // 한 화면에 들어가면 스크롤 없음, 해설이 길어 넘칠 때만 화면 전체가 스크롤
+          LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...(isCorrect
+                            ? _correctHero(shrink)
+                            : _wrongHero(shrink)),
+                        isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
+                        const SizedBox(height: 14),
+                        isCorrect ? _correctExplanation() : _wrongExplanation(),
+                        const Spacer(),
+                        const SizedBox(height: 20),
+                        _notice(),
+                        SizedBox(height: isCorrect ? 14 : 12),
+                        _buttons(),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                _notice(),
-                SizedBox(height: isCorrect ? 14 : 12),
-                _buttons(),
-              ],
+              ),
             ),
           ),
         ],
@@ -428,7 +433,7 @@ class QuizResultView extends StatelessWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        _scrollable(
+        _explanationText(
           explanation ?? '',
           AppTextStyles.noto(
             15,
@@ -460,7 +465,7 @@ class QuizResultView extends StatelessWidget {
             style: AppTextStyles.noto(13, FontWeight.w700, lineHeight: 18),
           ),
         ),
-        _scrollable(
+        _explanationText(
           explanation ?? '',
           AppTextStyles.noto(
             14,
@@ -473,15 +478,8 @@ class QuizResultView extends StatelessWidget {
     ),
   );
 
-  // 해설 글: 카드에 다 들어가면 그대로, 길면 이 부분만 스크롤
-  Widget _scrollable(String text, TextStyle style) => Flexible(
-    child: SingleChildScrollView(
-      child: SizedBox(
-        width: double.infinity,
-        child: Text(text, style: style),
-      ),
-    ),
-  );
+  Widget _explanationText(String text, TextStyle style) =>
+      Text(text, style: style);
 
   // ── 버튼 위 파란 안내줄 ──
   Widget _notice() => Container(

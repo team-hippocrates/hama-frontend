@@ -23,31 +23,35 @@ Widget _view({required bool correct, required String explanation}) =>
 void main() {
   for (final height in [844.0, 730.0]) {
     for (final correct in [true, false]) {
-      testWidgets('결과 화면 ${correct ? '정답' : '오답'} 높이 $height: 한 화면에 다 보임', (
-        tester,
-      ) async {
-        tester.view.physicalSize = Size(390, height);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+      testWidgets(
+        '결과 화면 ${correct ? '정답' : '오답'} 높이 $height: 짧으면 한 화면, 길면 전체 스크롤',
+        (tester) async {
+          tester.view.physicalSize = Size(390, height);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
 
-        // 짧은 해설: 스크롤할 게 없어요
-        await tester.pumpWidget(
-          _view(correct: correct, explanation: '세종대왕이 1446년에 반포했어요.'),
-        );
-        expect(tester.takeException(), isNull);
-        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
-        expect(scroll.position.maxScrollExtent, 0);
+          // 짧은 해설: 스크롤할 게 없어요
+          await tester.pumpWidget(
+            _view(correct: correct, explanation: '세종대왕이 1446년에 반포했어요.'),
+          );
+          expect(tester.takeException(), isNull);
+          final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+          expect(scroll.position.maxScrollExtent, 0);
 
-        // 긴 해설: 해설만 스크롤, 버튼은 화면 안
-        await tester.pumpWidget(
-          _view(correct: correct, explanation: '아주 긴 해설이에요. ' * 80),
-        );
-        expect(tester.takeException(), isNull);
-        final long = tester.state<ScrollableState>(find.byType(Scrollable));
-        expect(long.position.maxScrollExtent, greaterThan(0));
-        final button = tester.getRect(find.text('나가기'));
-        expect(button.bottom, lessThanOrEqualTo(height));
-      });
+          expect(
+            tester.getRect(find.text('나가기')).bottom,
+            lessThanOrEqualTo(height),
+          );
+
+          // 긴 해설: 화면 전체가 스크롤
+          await tester.pumpWidget(
+            _view(correct: correct, explanation: '아주 긴 해설이에요. ' * 80),
+          );
+          expect(tester.takeException(), isNull);
+          final long = tester.state<ScrollableState>(find.byType(Scrollable));
+          expect(long.position.maxScrollExtent, greaterThan(0));
+        },
+      );
     }
   }
 }
