@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/quiz_options.dart';
 import '../../services/quiz_service.dart';
 import '../../models/quiz.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
 import 'quiz_play_screen.dart';
@@ -22,13 +23,13 @@ class _QuizScreenState extends State<QuizScreen> {
 
   late Future<List<({int id, String name})>> _categories =
       QuizService.fetchCategories();
-  int? _categoryId;
+  int? _categoryId; // 안 고르면 하마가 골라 줘요 (분야 조건 없이 요청)
 
   bool _loading = false;
 
   Future<void> _requestQuiz() async {
     final categoryId = _categoryId;
-    if (_loading || categoryId == null) return;
+    if (_loading) return;
     final type = _type;
     final difficulty = _difficulty;
     setState(() => _loading = true);
@@ -57,7 +58,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Future<Quiz?> _fetchQuiz(
     QuizType type,
     QuizDifficulty difficulty,
-    int categoryId,
+    int? categoryId,
     ScaffoldMessengerState messenger,
   ) async {
     try {
@@ -93,6 +94,14 @@ class _QuizScreenState extends State<QuizScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('어떤 퀴즈를 풀까요?', style: AppTextStyles.headline),
+            const SizedBox(height: 7),
+            FutureBuilder(
+              future: _categories,
+              builder: (context, snapshot) => Text(
+                '분야는 하마가 ${snapshot.data?.length ?? 8}개 중에서 골라 드려요.',
+                style: AppTextStyles.subtitle,
+              ),
+            ),
             const SizedBox(height: 24),
             const Text('문제 유형', style: AppTextStyles.sectionLabel),
             const SizedBox(height: 11),
@@ -113,9 +122,8 @@ class _QuizScreenState extends State<QuizScreen> {
               selected: _difficulty,
               onChanged: (level) => setState(() => _difficulty = level),
             ),
-            const SizedBox(height: 20),
-            const Text('분야', style: AppTextStyles.sectionLabel),
-            const SizedBox(height: 11),
+            const SizedBox(height: 24),
+            // 분야 태그 (피그마: 회색 알약). 누르면 그 분야만, 다시 누르면 해제
             FutureBuilder(
               future: _categories,
               builder: (context, snapshot) {
@@ -127,18 +135,22 @@ class _QuizScreenState extends State<QuizScreen> {
                     child: const Text('분야 다시 불러오기'),
                   );
                 }
-                if (!snapshot.hasData) return const LinearProgressIndicator();
+                if (!snapshot.hasData) return const SizedBox(height: 29);
                 return Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: 11,
+                  runSpacing: 8,
                   children: [
                     for (final category in snapshot.data!)
-                      ChoiceChip(
-                        label: Text(category.name),
+                      _CategoryChip(
+                        name: category.name,
                         selected: _categoryId == category.id,
-                        onSelected: _loading
+                        onTap: _loading
                             ? null
-                            : (_) => setState(() => _categoryId = category.id),
+                            : () => setState(() {
+                                _categoryId = _categoryId == category.id
+                                    ? null
+                                    : category.id;
+                              }),
                       ),
                   ],
                 );
@@ -147,9 +159,54 @@ class _QuizScreenState extends State<QuizScreen> {
             const SizedBox(height: 20),
             PrimaryButton(
               text: _loading ? '문제 가져오는 중…' : '문제 받기',
-              onPressed: _loading || _categoryId == null ? null : _requestQuiz,
+              onPressed: _loading ? null : _requestQuiz,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// 분야 태그 (피그마: 높이 29, 회색 알약, 12 굵게). 고르면 난이도 선택처럼 노랑
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 29,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.yellow : AppColors.chip,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Center(
+            widthFactor: 1, // 글자 너비만큼만
+            child: Text(
+              name,
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ),
         ),
       ),
     );
