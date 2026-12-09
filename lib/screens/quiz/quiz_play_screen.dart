@@ -193,7 +193,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      // 스크롤 없이 한 화면: 문제가 길 때만 문제 카드 안에서 스크롤
+      // 한 화면에 들어가면 스크롤 없음, 문제가 길어 넘칠 때만 화면 전체가 스크롤
       body: LayoutBuilder(
         builder: (context, constraints) {
           // 피그마(844)보다 화면이 낮으면 빈 간격부터 줄여요 (0~1)
@@ -205,12 +205,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
           // 닫기 버튼은 위에서 66, 제출 버튼은 아래에서 40
           final top = math.max(gap(66, 16), padding.top + 16);
           final bottom = math.max(gap(40, 24), padding.bottom + 12);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -254,7 +254,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Flexible(child: _questionCard(quiz.question)),
+                      _questionCard(quiz.question),
                       SizedBox(
                         height: isOxLayout ? gap(40, 20) : gap(78.88, 24),
                       ),
@@ -274,37 +274,42 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                               _choiceTile(choices[i], i + 1),
                           ],
                         ),
+                      const Spacer(),
+                      SizedBox(height: gap(24, 16)),
+                      // 답을 고르면 버튼 위에 안내 문구가 나와요
+                      if (_selected != null) ...[
+                        Text(
+                          quiz.isOx
+                              ? '제출하면 바로 채점돼요'
+                              : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
+                          textAlign: TextAlign.center,
+                          style: quiz.isOx
+                              ? AppTextStyles.noto(
+                                  13,
+                                  FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                )
+                              : const TextStyle(
+                                  fontFamily: 'Pretendard',
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      PrimaryButton(
+                        text: _submitting ? '채점 중…' : '제출하기',
+                        onPressed: _selected == null || _submitting
+                            ? null
+                            : _submit,
+                        disabledBackgroundColor: AppColors.blueDisabled,
+                        disabledForegroundColor: AppColors.textSecondary,
+                      ),
                     ],
                   ),
                 ),
-                SizedBox(height: gap(24, 16)),
-                // 답을 고르면 버튼 위에 안내 문구가 나와요
-                if (_selected != null) ...[
-                  Text(
-                    quiz.isOx ? '제출하면 바로 채점돼요' : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
-                    textAlign: TextAlign.center,
-                    style: quiz.isOx
-                        ? AppTextStyles.noto(
-                            13,
-                            FontWeight.w500,
-                            color: AppColors.textSecondary,
-                          )
-                        : const TextStyle(
-                            fontFamily: 'Pretendard',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
-                          ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                PrimaryButton(
-                  text: _submitting ? '채점 중…' : '제출하기',
-                  onPressed: _selected == null || _submitting ? null : _submit,
-                  disabledBackgroundColor: AppColors.blueDisabled,
-                  disabledForegroundColor: AppColors.textSecondary,
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -344,27 +349,18 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
             // 글자 칸 너비 209 (카드 350 기준)
             padding: const EdgeInsets.fromLTRB(19, 16, 120, 16),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Q',
                   style: AppTextStyles.jua(22, color: AppColors.blueDeep),
                 ),
-                // 문제가 카드에 다 들어가면 그대로, 길면 이 부분만 스크롤
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        question,
-                        style: AppTextStyles.noto(
-                          15,
-                          FontWeight.w500,
-                          lineHeight: 21,
-                        ),
-                      ),
-                    ),
+                Text(
+                  question,
+                  style: AppTextStyles.noto(
+                    15,
+                    FontWeight.w500,
+                    lineHeight: 21,
                   ),
                 ),
               ],

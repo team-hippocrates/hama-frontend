@@ -22,7 +22,7 @@ Quiz _quiz(String type, String question) => Quiz(
 void main() {
   for (final height in [844.0, 730.0]) {
     for (final type in ['multiple_choice', 'ox']) {
-      testWidgets('문제 화면 $type 높이 $height: 스크롤 없이 한 화면', (tester) async {
+      testWidgets('문제 화면 $type 높이 $height: 짧으면 한 화면, 길면 전체 스크롤', (tester) async {
         tester.view.physicalSize = Size(390, height);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -37,16 +37,16 @@ void main() {
             ),
           );
           expect(tester.takeException(), isNull);
-          expect(
-            tester.getRect(find.text('제출하기')).bottom,
-            lessThanOrEqualTo(height),
-          );
           return tester.state<ScrollableState>(find.byType(Scrollable));
         }
 
         // 짧은 문제: 스크롤 없음
         expect((await show('훈민정음이 반포된 해는?')).position.maxScrollExtent, 0);
-        // 긴 문제: 문제 카드만 스크롤
+        expect(
+          tester.getRect(find.text('제출하기')).bottom,
+          lessThanOrEqualTo(height),
+        );
+        // 긴 문제: 화면 전체가 스크롤 (제출 버튼은 맨 아래로 내려가요)
         expect(
           (await show('아주 긴 문제예요. ' * 60)).position.maxScrollExtent,
           greaterThan(0),
