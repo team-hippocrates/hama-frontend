@@ -8,6 +8,7 @@ import '../../services/quiz_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
+import 'widgets/exit_block_dialog.dart';
 import 'widgets/quiz_result_view.dart';
 
 // 문제를 연달아 풀어요: "다음 문제"를 누르면 같은 유형으로 다음 문제를 받아 이어서 보여줘요
@@ -90,15 +91,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   bool get _solved => _result?.isCorrect ?? false;
   bool get _canExit => widget.isReview || _solved;
 
-  // 아직 못 풀었으면 안내만 하고 그대로 있어요
+  // 아직 못 풀었으면 "나가기 막기" 팝업만 띄우고 그대로 있어요
   void _tryExit([bool? result]) {
     if (_canExit) {
       Navigator.of(context).pop(result ?? false);
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('문제를 풀어야 나갈 수 있어요')));
+    showExitBlockDialog(context);
   }
 
   // OX 문제인데 서버가 보기를 안 주면 O/X 를 직접 만들어요
