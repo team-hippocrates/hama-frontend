@@ -9,6 +9,7 @@ import '../../widgets/coin_badge.dart';
 import 'hama_customize_view.dart';
 import 'sticker_storage_screen.dart';
 import 'widgets/purchase_dialog.dart';
+import 'widgets/purchase_done_dialog.dart';
 import 'widgets/sticker_card.dart';
 
 // 똑똑 SHOP (피그마 "똑똑 SHOP - 스티커")
@@ -79,12 +80,25 @@ class _ShopScreenState extends State<ShopScreen> {
             s.id == sticker.id ? s.copyWith(isOwned: true) : s,
         ];
       });
-      _showSnack(result.message);
+      setState(() => _buying = false);
+      final openStorage = await showPurchaseDoneDialog(
+        context,
+        name: sticker.name,
+        imageUrl: sticker.imageUrl,
+        coinLeft: result.balance,
+      );
+      if (openStorage == true && mounted) _openStorage();
     } catch (e) {
       if (mounted) _showSnack(e.toString());
     } finally {
       if (mounted) setState(() => _buying = false);
     }
+  }
+
+  void _openStorage() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const StickerStorageScreen()));
   }
 
   @override
@@ -149,11 +163,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const StickerStorageScreen(),
-                  ),
-                ),
+                onTap: _openStorage,
                 child: Text(
                   '보관함',
                   style: AppTextStyles.noto(
