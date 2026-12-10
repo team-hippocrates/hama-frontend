@@ -122,28 +122,43 @@ class HamaItemLook {
       art: 'assets/icons/item_bg_cherry.svg',
       artSize: _bg,
     ),
-    // 옷 세트 (1293:2441 ~ 1293:4723)
-    // TODO(디자인): 옷마다 입은 하마 그림이 아직 없어서 기본 하마를 보여줘요
-    for (final name in [
-      '노란 티셔츠',
-      '하늘 티셔츠',
-      '분홍 티셔츠',
-      '별 티셔츠',
-      '화이트 셔츠',
-      '줄무늬 셔츠',
-      '니트 조끼',
-      '곰돌이 조끼',
-      '카라 티셔츠',
-      '세일러복',
-      '카디건 스커트',
-      '하늘 원피스',
-      '꽃무늬 원피스',
-      '데님 멜빵',
-    ])
-      HamaItemLook(keywords: [name], thumbImage: _outfitThumb),
+    // 옷 세트 (1293:2441 ~ 1293:4723): 썸네일 70x44, 미리보기 하마 128x173
+    for (final (i, name) in _outfitNames.indexed.skip(1))
+      HamaItemLook(
+        keywords: [name],
+        thumbImage: _outfitThumbOf(i),
+        artSize: _outfitThumbSize,
+        hama: _outfitHamaOf(i),
+        // 10번 카라 티셔츠만 피그마에서 4 아래(37)에 놓여 있어요
+        hamaTop: name == '카라 티셔츠' ? 37 : 33,
+      ),
   ];
 
-  static const _outfitThumb = 'assets/images/hama_custom_base.png';
+  // 피그마 옷 세트 순서 (outfit-thumb-01 ~ 15, 1번 흰 티셔츠는 기본 옷)
+  static const _outfitNames = [
+    '흰 티셔츠',
+    '노란 티셔츠',
+    '하늘 티셔츠',
+    '분홍 티셔츠',
+    '별 티셔츠',
+    '화이트 셔츠',
+    '줄무늬 셔츠',
+    '니트 조끼',
+    '곰돌이 조끼',
+    '카라 티셔츠',
+    '세일러복',
+    '카디건 스커트',
+    '하늘 원피스',
+    '꽃무늬 원피스',
+    '데님 멜빵',
+  ];
+  static const _outfitThumbSize = Size(70, 44);
+  static String _num(int i) => '${i + 1}'.padLeft(2, '0');
+  static String _outfitThumbOf(int i) =>
+      'assets/images/outfit_thumb_${_num(i)}.png';
+  static String _outfitHamaOf(int i) =>
+      'assets/images/hama_outfit_${_num(i)}.png';
+  static const _outfitThumb = 'assets/images/outfit_thumb_01.png';
 
   // 기본 배경 카드 (서버 상품이 아니라 앱이 늘 보여줘요)
   static const basicBackground = HamaItemLook(
@@ -156,7 +171,9 @@ class HamaItemLook {
   static const basicOutfit = HamaItemLook(
     keywords: [],
     thumbImage: _outfitThumb,
+    artSize: _outfitThumbSize,
     hama: 'assets/images/hama_outfit_01.png',
+    hamaTop: 33,
   );
 
   static HamaItemLook? of(HamaItem item) {
@@ -303,18 +320,18 @@ class HamaPreviewScene extends StatelessWidget {
   }
 
   Widget _hama() {
-    // 옷 세트 탭 (1293:2441): 하마 118x169, 위에서 37
+    // 옷 세트 탭 (1293:2441 ~ 4723): 옷 입은 하마 128x173, 위에서 33 (object-cover)
     if (showOutfit) {
       final item = outfit;
-      final look = item == null
-          ? HamaItemLook.basicOutfit
-          : HamaItemLook.of(item);
+      final look =
+          (item == null ? null : HamaItemLook.of(item)) ??
+          HamaItemLook.basicOutfit;
       return _place(
-        top: 37,
-        size: const Size(118, 169),
+        top: look.hamaTop,
+        size: const Size(128, 173),
         child: Image.asset(
-          look?.hama ?? 'assets/images/hama_custom_base.png',
-          fit: BoxFit.contain,
+          look.hama ?? 'assets/images/hama_outfit_01.png',
+          fit: BoxFit.cover,
         ),
       );
     }

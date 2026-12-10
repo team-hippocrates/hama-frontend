@@ -81,10 +81,12 @@ void main() {
     expect(find.text('구매 후 남는 코인'), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
 
-    // 가진 모자로 바꾸면 "착용하기" 버튼
+    // 가진 모자로 바꾸면 "착용하기" 버튼 (피그마 1309:2441)
     await tester.tap(find.text('밀짚모자'));
     await tester.pump();
     expect(find.text('구매하기'), findsNothing);
+    expect(find.text('보유 중 · 무료'), findsOneWidget);
+    expect(find.text('이미 가지고 있는 아이템이에요.'), findsOneWidget);
     expect(find.text('착용하기'), findsOneWidget);
 
     // 모두 벗기기
@@ -99,20 +101,16 @@ void main() {
     expect(find.text('착용 중'), findsOneWidget);
   });
 
-  testWidgets('코인이 모자라면 마이너스 대신 안내만 보이고 구매 버튼이 막혀요', (tester) async {
+  testWidgets('코인이 모자라면 빨간 안내와 퀴즈 풀고 코인 모으기 버튼', (tester) async {
     await pumpView(tester, coin: 5);
 
     await tester.tap(find.text('마술사 모자'));
     await tester.pump();
-    expect(find.text('구매하기'), findsOneWidget);
-    expect(find.text('코인이 부족해요'), findsOneWidget);
+    // 피그마 1309:2713: "왕관을 사려면 코인이 18개 더 필요해요"
+    expect(find.text('마술사 모자를 사려면 코인이 5개 더 필요해요'), findsOneWidget);
+    expect(find.text('퀴즈 풀고 코인 모으기'), findsOneWidget);
+    expect(find.text('구매하기'), findsNothing);
     expect(find.text('구매 후 남는 코인'), findsNothing);
-    expect(find.text('-5'), findsNothing);
-
-    // 눌러도 구매 팝업이 안 떠요
-    await tester.tap(find.text('구매하기'));
-    await tester.pump();
-    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('옷 세트 탭: 기본 흰 티셔츠와 판매 중인 옷', (tester) async {
@@ -123,5 +121,15 @@ void main() {
     expect(find.text('흰 티셔츠'), findsOneWidget);
     expect(find.text('노란 티셔츠'), findsOneWidget);
     expect(find.text('15코인'), findsOneWidget);
+
+    // 옷 세트는 옷마다 입은 하마 그림이 있어요
+    expect(
+      HamaItemLook.of(item(4, '노란 티셔츠', 'outfit', 15))?.hama,
+      'assets/images/hama_outfit_02.png',
+    );
+    expect(
+      HamaItemLook.of(item(5, '데님 멜빵', 'outfit', 40))?.thumbImage,
+      'assets/images/outfit_thumb_15.png',
+    );
   });
 }

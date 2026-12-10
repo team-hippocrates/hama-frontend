@@ -6,6 +6,7 @@ import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/hama_item_art.dart';
+import '../main_screen.dart';
 import 'widgets/purchase_dialog.dart';
 
 // 샵 "하마 꾸미기" 탭 (피그마 "똑똑 SHOP - 하마 꾸미기" 954:2328 외)
@@ -112,6 +113,14 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       _focus = null;
       _focusSlot = slot;
     });
+  }
+
+  // 이름 끝 글자에 받침이 있으면 "을", 없으면 "를" (왕관을 / 나비넥타이를)
+  static String _objectParticle(String word) {
+    if (word.isEmpty) return '을';
+    final code = word.codeUnitAt(word.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return '을';
+    return (code - 0xAC00) % 28 == 0 ? '를' : '을';
   }
 
   // 모두 벗기기 (미리보기만 바뀌어요)
@@ -234,13 +243,22 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
             ),
           ),
         ),
-        if (toBuy != null)
-          // 코인이 모자라면 남는 코인(마이너스) 대신 안내만 보여주고 버튼을 막아요
+        if (toBuy != null && coin >= toBuy.price)
           _bottomBar(
             text: '구매하기',
-            notice: coin >= toBuy.price ? null : '코인이 부족해요',
-            left: coin >= toBuy.price ? coin - toBuy.price : null,
-            onTap: coin >= toBuy.price ? () => _buy(toBuy) : null,
+            showCoin: true,
+            left: coin - toBuy.price,
+            onTap: () => _buy(toBuy),
+          )
+        else if (toBuy != null)
+          // 코인이 모자라면 빨간 안내 + 퀴즈 탭으로 가는 버튼 (피그마 1309:2713)
+          _bottomBar(
+            text: '퀴즈 풀고 코인 모으기',
+            notice:
+                '${toBuy.name}${_objectParticle(toBuy.name)} 사려면 '
+                '코인이 ${toBuy.price - coin}개 더 필요해요',
+            noticeColor: AppColors.danger,
+            onTap: () => MainScreen.selectTab(context, 1),
           )
         else if (hasChanges)
           _bottomBar(
@@ -261,9 +279,9 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       HamaSlot.outfit when basic => '기본으로 가지고 있는 옷이에요',
       HamaSlot.outfit => '이미 가지고 있는 옷이에요',
       HamaSlot.background => '이미 가지고 있는 배경이에요',
-      // 피그마에 없는 문구: 모자·안경·목 장식을 다시 입힐 때
+      // 모자·안경·목 장식 (피그마 1309:2441 / 2529 / 2617)
       _ when basic => null,
-      _ => '이미 가지고 있는 아이템이에요',
+      _ => '이미 가지고 있는 아이템이에요.',
     };
   }
 
@@ -435,7 +453,9 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       );
     }
 
-    final grid = Column(
+    // 3칸 격자 (110x124 카드, 간격 10). 옷 세트도 15개를 다 펼치고 화면 전체가 스크롤돼요
+    // (피그마 1293:2441 ~ 4723, 프레임 높이 1267)
+    return Column(
       spacing: 10,
       children: [
         for (var row = 0; row < cards.length; row += 3)
@@ -452,36 +472,6 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
           ),
       ],
     );
-    if (_slot != HamaSlot.outfit || cards.length <= 3) return grid;
-
-    // 옷 세트: 240 높이 안에서 세로 스크롤 + 오른쪽 스크롤바 (피그마 1296:2439~2441)
-    return SizedBox(
-      height: 240,
-      child: RawScrollbar(
-        controller: _outfitScroll,
-        thumbVisibility: true,
-        trackVisibility: true,
-        thickness: 4,
-        radius: const Radius.circular(2),
-        trackRadius: const Radius.circular(2),
-        thumbColor: const Color(0xFF99A3B0),
-        trackColor: const Color(0xFFE5E3D9),
-        trackBorderColor: Colors.transparent,
-        child: SingleChildScrollView(
-          controller: _outfitScroll,
-          padding: const EdgeInsets.only(right: 10),
-          child: grid,
-        ),
-      ),
-    );
-  }
-
-  final _outfitScroll = ScrollController();
-
-  @override
-  void dispose() {
-    _outfitScroll.dispose();
-    super.dispose();
   }
 
   Widget _itemCard(HamaItem item) {
@@ -489,6 +479,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
     final equipped = _equipped[item.slot] == item.id;
     final (status, strong) = switch (item) {
       _ when equipped => ('착용 중', trying),
+      HamaItem(isOwned: true) when trying => ('보유 중 · 무료', true),
       _ when trying => ('입어 보는 중', true),
       HamaItem(isOwned: true) => ('보유 중', false),
       _ => ('${item.price}코인', false),
@@ -499,6 +490,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       name: item.name,
       status: status,
       strongStatus: strong,
+      owned: item.isOwned,
       onTap: _busy ? null : () => _tapItem(item),
     );
   }
@@ -528,6 +520,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
     required String name,
     required String status,
     required bool strongStatus,
+    bool owned = false, // 산 아이템: 썸네일 오른쪽 위 체크 배지 (피그마 "badge/보유")
     VoidCallback? onTap,
   }) {
     return GestureDetector(
@@ -550,15 +543,30 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
         ),
         child: Column(
           children: [
-            Container(
-              height: 56,
-              width: double.infinity,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.surface : AppColors.background,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: thumb,
+            Stack(
+              children: [
+                Container(
+                  height: 56,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.surface : AppColors.background,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: thumb,
+                ),
+                // 썸네일(90x56) 안 왼쪽 68, 위 4
+                if (owned)
+                  Positioned(
+                    right: 4,
+                    top: 4,
+                    child: SvgPicture.asset(
+                      'assets/icons/badge_owned.svg',
+                      width: 18,
+                      height: 18,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 13), // 4 + gap 5 + 4
             Text(
@@ -570,6 +578,8 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
             const SizedBox(height: 4),
             Text(
               status,
+              maxLines: 1, // 피그마 whitespace-nowrap
+              softWrap: false,
               style: AppTextStyles.noto(
                 12,
                 strongStatus ? FontWeight.w700 : FontWeight.w500,
@@ -590,7 +600,9 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
   Widget _bottomBar({
     required String text,
     required VoidCallback? onTap,
+    bool showCoin = false, // "구매하기" 버튼만 글자 앞에 코인 (착용하기·퀴즈 버튼엔 없어요)
     String? notice,
+    Color noticeColor = AppColors.textSecondary,
     int? left,
   }) {
     final enabled = onTap != null && !_busy;
@@ -624,7 +636,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
               ],
             )
           else if (notice != null)
-            Text(notice, style: noticeStyle),
+            Text(notice, style: noticeStyle.copyWith(color: noticeColor)),
           Semantics(
             button: true,
             enabled: enabled,
@@ -641,7 +653,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 6,
                   children: [
-                    _coin(18, 11),
+                    if (showCoin) _coin(18, 11),
                     Text(
                       text,
                       style: AppTextStyles.noto(
