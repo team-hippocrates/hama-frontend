@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/primary_button.dart';
+
+// Supabase 오류를 알아볼 수 있는 안내로 바꿔요
+String passwordResetErrorMessage(Object e) {
+  if (e is AuthException) {
+    final code = e.code ?? '';
+    if (e.statusCode == '429' || code.contains('rate_limit')) {
+      return '메일을 너무 자주 요청했어요. 잠시(최대 1시간) 후 다시 시도해 주세요.';
+    }
+    if (code == 'email_address_invalid' || code == 'validation_failed') {
+      return '이 이메일로는 메일을 보낼 수 없어요. 이메일을 확인해 주세요.';
+    }
+  }
+  return '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
 
 class PasswordResetRequestScreen extends StatefulWidget {
   const PasswordResetRequestScreen({
@@ -53,10 +68,9 @@ class _PasswordResetRequestScreenState
         _sent = true;
         _message = '등록된 이메일이라면 재설정 링크가 전송됩니다. 이 기기와 브라우저에서 메일의 링크를 열어 주세요.';
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() => _message = '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      }
+    } catch (e) {
+      debugPrint('비밀번호 재설정 메일 실패: $e');
+      if (mounted) setState(() => _message = passwordResetErrorMessage(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
