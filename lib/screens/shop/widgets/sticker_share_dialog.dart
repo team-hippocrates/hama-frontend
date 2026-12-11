@@ -111,7 +111,7 @@ Future<void> showStickerShareDialog(
 
 // PC 브라우저: 그림을 클립보드에 복사하고 팝업을 닫아요 (복사가 안 되면 공유 창 → 내려받기)
 Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
-  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
   if (asset == null) return;
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -129,7 +129,7 @@ Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
 
 // PC 브라우저: 투명 배경 그대로 PNG 파일로 내려받아요 (카카오톡 채팅창에 끌어다 놓기)
 Future<void> _save(BuildContext context, OwnedSticker sticker) async {
-  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
   if (asset == null) return;
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -153,7 +153,7 @@ String _fileName(OwnedSticker sticker) =>
 // 스티커 그림을 폰 공유 창으로 보내요 (카카오톡, 사진에 저장 등)
 // 웹에서 공유 창이 없으면 그림 파일로 내려받아요
 Future<void> _share(BuildContext context, OwnedSticker sticker) async {
-  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
   if (asset == null) return;
   // 아이패드는 공유 창을 띄울 위치가 필요해요 (누른 버튼 자리)
   final box = context.findRenderObject() as RenderBox?;
