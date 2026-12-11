@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/notification_settings.dart';
 import '../../services/notification_settings_service.dart';
+import '../../services/review_reminder_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/hama_toggle.dart';
@@ -49,7 +50,9 @@ class _NotificationSettingsScreenState
     setState(() => _settings = settings);
     _saving = _saving.then((_) async {
       try {
-        await NotificationSettingsService.save(settings);
+        final saved = await NotificationSettingsService.save(settings);
+        // 기기 복습 알림 예약도 새 설정에 맞춰요 (앱에서만)
+        ReviewReminderService.sync(settings: saved).ignore();
       } catch (e) {
         // 저장에 실패하면 되돌려요
         if (mounted && identical(_settings, settings)) {
