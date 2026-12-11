@@ -15,6 +15,7 @@ class HamaItemLook {
     this.hamaSize = const Size(158, 202),
     this.hamaTop = 37,
     this.hamaFit = BoxFit.contain,
+    this.layer,
   });
 
   final List<String> keywords; // 이름에 이 글자가 있으면 이 그림
@@ -25,6 +26,8 @@ class HamaItemLook {
   final Size hamaSize; // 미리보기 카드 안 하마 크기
   final double hamaTop; // 미리보기 카드 안 하마 위치 (카드 위에서부터)
   final BoxFit hamaFit; // 피그마 object-cover / object-contain
+  // 옷 입은 하마 위에 겹칠 장신구 레이어 이름 (hama_layers.dart, 없으면 겹치지 못해요)
+  final String? layer;
 
   static const _glasses = Size(70, 26);
   static const _hat = Size(70, 44);
@@ -38,6 +41,7 @@ class HamaItemLook {
       art: 'assets/icons/item_magic_hat.svg',
       artSize: _hat,
       hama: 'assets/images/hama_custom_magic_hat.png',
+      layer: 'magic_hat',
       hamaSize: Size(154, 197),
       hamaTop: 45,
       hamaFit: BoxFit.cover,
@@ -47,6 +51,7 @@ class HamaItemLook {
       art: 'assets/icons/item_straw_hat.svg',
       artSize: _hat,
       hama: 'assets/images/hama_custom_straw_hat.png',
+      layer: 'straw_hat',
       hamaSize: Size(154, 197),
       hamaTop: 45,
       hamaFit: BoxFit.cover,
@@ -56,6 +61,7 @@ class HamaItemLook {
       art: 'assets/icons/item_crown.svg',
       artSize: _hat,
       hama: 'assets/images/hama_custom_crown.png',
+      layer: 'crown',
       hamaSize: Size(158, 197),
       hamaTop: 45,
       hamaFit: BoxFit.cover,
@@ -66,6 +72,7 @@ class HamaItemLook {
       art: 'assets/icons/item_round_glasses.svg',
       artSize: _glasses,
       hama: 'assets/images/hama_custom_round_glasses.png',
+      layer: 'round_glasses',
       hamaTop: 42,
       hamaFit: BoxFit.cover,
     ),
@@ -74,6 +81,7 @@ class HamaItemLook {
       art: 'assets/icons/item_sunglasses.svg',
       artSize: _glasses,
       hama: 'assets/images/hama_custom_sunglasses.png',
+      layer: 'sunglasses',
       hamaTop: 42,
     ),
     HamaItemLook(
@@ -81,6 +89,7 @@ class HamaItemLook {
       art: 'assets/icons/item_heart_glasses.svg',
       artSize: _glasses,
       hama: 'assets/images/hama_custom_heart_glasses.png',
+      layer: 'heart_glasses',
       hamaTop: 42,
     ),
     // 목 장식 (953:2428 나비넥타이, 1275:3292 노란 스카프, 1275:3372 진주 목걸이)
@@ -89,6 +98,7 @@ class HamaItemLook {
       art: 'assets/icons/item_bowtie.svg',
       artSize: Size(70, 37.333),
       hama: 'assets/images/hama_custom_bowtie.png',
+      layer: 'bowtie',
       hamaSize: Size(166, 202),
       hamaTop: 42,
       hamaFit: BoxFit.cover,
@@ -98,6 +108,7 @@ class HamaItemLook {
       art: 'assets/icons/item_scarf.svg',
       artSize: Size(70, 40),
       hama: 'assets/images/hama_custom_scarf.png',
+      layer: 'scarf',
       hamaSize: Size(174, 202),
       hamaTop: 42,
       hamaFit: BoxFit.cover,

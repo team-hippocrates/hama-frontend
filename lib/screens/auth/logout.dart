@@ -16,7 +16,7 @@ Future<void> logoutAndGoToLogin(BuildContext context) async {
   UserService.clear();
   AttendanceService.clear();
   ReviewService.clear();
-  EquippedHamaService.clear().ignore();
+  EquippedHamaService.clear();
   ReviewReminderService.clear().ignore();
   WrongNoteService.clear();
   StatisticsService.clear();
@@ -79,7 +79,7 @@ Future<void> goToLoginAfterPasswordChange(BuildContext context) async {
   UserService.clear();
   AttendanceService.clear();
   ReviewService.clear();
-  EquippedHamaService.clear().ignore();
+  EquippedHamaService.clear();
   ReviewReminderService.clear().ignore();
   WrongNoteService.clear();
   StatisticsService.clear();

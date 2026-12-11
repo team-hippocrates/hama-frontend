@@ -61,7 +61,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
         _trying = {...equipped};
         _focus = null;
       });
-      EquippedHamaService.update(items, equipped).ignore();
+      EquippedHamaService.update(items, equipped);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
@@ -185,11 +185,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       if (!mounted) return;
       setState(() => _equipped[item.slot] = item.id);
       // 홈·마이페이지 하마도 방금 산 아이템을 입은 모습으로
-      EquippedHamaService.update(
-        _items ?? const [],
-        _equipped,
-        last: item.slot,
-      ).ignore();
+      EquippedHamaService.update(_items ?? const [], _equipped);
       _showSnack(result.message);
     } catch (e) {
       if (mounted) _showSnack(e.toString());
@@ -200,17 +196,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
 
   Future<void> _saveChanges() async {
     if (_busy) return;
-    // 홈·마이페이지에 보여 줄 자리: 마지막에 누른 자리 → 마지막에 고른 장신구 → 새로 입힌 첫 자리
     final changes = _changes;
-    final putOn = [
-      for (final e in changes.entries)
-        if (e.value != null) e.key,
-    ];
-    final last = putOn.contains(_focusSlot)
-        ? _focusSlot
-        : putOn.contains(_lastWorn)
-        ? _lastWorn
-        : (putOn.isEmpty ? null : putOn.first);
     setState(() => _busy = true);
     try {
       for (final MapEntry(key: slot, value: itemId) in changes.entries) {
@@ -227,11 +213,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
         _focus = null;
         _focusSlot = null;
       });
-      EquippedHamaService.update(
-        _items ?? const [],
-        _equipped,
-        last: last,
-      ).ignore();
+      EquippedHamaService.update(_items ?? const [], _equipped);
       _showSnack('하마에게 입혔어요!');
     } catch (e) {
       if (mounted) _showSnack(e.toString());

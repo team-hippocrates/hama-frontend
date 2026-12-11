@@ -60,7 +60,7 @@ Future<void> showStickerShareDialog(
                 const SizedBox(height: 8),
                 Text(
                   _copyMode
-                      ? '복사한 뒤 카카오톡 채팅창에 붙여넣기(Ctrl+V)\n하면 이모티콘처럼 보낼 수 있어요!'
+                      ? '복사해서 카카오톡 채팅창에 붙여넣거나(Ctrl+V)\n저장한 파일을 채팅창에 끌어다 놓으세요!'
                       : '카카오톡으로 보내거나 사진에 저장해서\n이모티콘처럼 써 보세요!',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.noto(
@@ -74,13 +74,16 @@ Future<void> showStickerShareDialog(
                 Row(
                   spacing: 8,
                   children: [
+                    // PC: 저장하기 (투명 배경 PNG 파일) / 폰: 닫기
                     Expanded(
                       child: _button(
-                        '닫기',
+                        _copyMode ? '저장하기' : '닫기',
                         background: AppColors.surface,
                         border: AppColors.inputBorder,
                         color: AppColors.textPrimary,
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () => _copyMode
+                            ? _save(context, sticker)
+                            : Navigator.of(context).pop(),
                       ),
                     ),
                     Expanded(
@@ -124,6 +127,29 @@ Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
   );
 }
 
+// PC 브라우저: 투명 배경 그대로 PNG 파일로 내려받아요 (카카오톡 채팅창에 끌어다 놓기)
+Future<void> _save(BuildContext context, OwnedSticker sticker) async {
+  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  if (asset == null) return;
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final data = await rootBundle.load(asset);
+  final saved = downloadPng(data.buffer.asUint8List(), _fileName(sticker));
+  navigator.pop();
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        saved
+            ? '저장했어요! 내려받은 파일을 카카오톡 채팅창에 끌어다 놓아 보내세요.'
+            : '저장하지 못했어요. 다시 시도해 주세요.',
+      ),
+    ),
+  );
+}
+
+String _fileName(OwnedSticker sticker) =>
+    '똑똑하마_${sticker.name.replaceAll(' ', '_')}.png';
+
 // 스티커 그림을 폰 공유 창으로 보내요 (카카오톡, 사진에 저장 등)
 // 웹에서 공유 창이 없으면 그림 파일로 내려받아요
 Future<void> _share(BuildContext context, OwnedSticker sticker) async {
@@ -135,7 +161,7 @@ Future<void> _share(BuildContext context, OwnedSticker sticker) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     final data = await rootBundle.load(asset);
-    final fileName = '똑똑하마_${sticker.name.replaceAll(' ', '_')}.png';
+    final fileName = _fileName(sticker);
     await SharePlus.instance.share(
       ShareParams(
         files: [
