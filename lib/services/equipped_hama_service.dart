@@ -57,7 +57,6 @@ class EquippedHamaService {
   // 옷 세트 위에 모자·안경·목 장식을 모두 겹쳐요 (배경은 빼요)
   // - 아무것도 안 입었으면 null (기본 하마)
   // - 옷 없이 장신구 하나만이면 피그마 그림 그대로 (흰 티셔츠 하마 + 그 장신구)
-  // - 진주 목걸이는 겹칠 레이어가 없어서 혼자 입었을 때만 보여요
   static HamaLook? pick(List<HamaItem> items, Map<HamaSlot, int> equipped) {
     HamaItemLook? lookOf(HamaSlot slot) {
       final id = equipped[slot];

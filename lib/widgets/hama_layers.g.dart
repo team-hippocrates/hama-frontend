@@ -43,6 +43,11 @@ const _layers = <String, HamaLayer>{
     Size(270, 97),
     HamaAnchor(138.0, -162.0, 101.2, -0.2094),
   ),
+  'pearl': HamaLayer(
+    'assets/images/hama_layer_pearl.png',
+    Size(528, 230),
+    HamaAnchor(268.0, -333.4, 200.0, -0.2250),
+  ),
 };
 
 const _bases = <String, HamaBase>{

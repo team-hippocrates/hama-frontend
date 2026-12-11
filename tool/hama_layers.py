@@ -7,16 +7,18 @@
 
 실행: python tool/hama_layers.py  (pillow, numpy, scipy 필요)
 결과: assets/images/hama_layer_*.png, lib/widgets/hama_layers.g.dart
-진주 목걸이는 흰 티셔츠 위 흰 알이라 오리지 못해서 빼요 (장신구만 있는 그림을 받으면 추가)
+진주 목걸이는 흰 티셔츠 위 흰 알이라 오려지지 않아서, 피그마 진주 그림(assets/icons/item_pearl.svg)을
+원래 진주 하마 그림의 금장식 자리(눈 기준 아래 2.69배)에 맞춰 그려요
 확인용: build/hama_layers_check.png
 """
 
 import math
 import os
+import re
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -138,6 +140,37 @@ def neck_layer(a, an):
     return cut(a, keep_largest(m))
 
 
+def pearl_from_svg():
+    """피그마 진주 그림(동그라미 9개 + 금장식)을 그려 레이어로 만들어요
+    원래 진주 하마 그림(hama_custom_pearl.png)에서 금장식은 두 눈 가운데보다
+    눈 사이 거리의 2.69배 아래, 0.02배 왼쪽에 있고, 목걸이 너비는 2.6배예요"""
+    txt = open(os.path.join(ROOT, "assets", "icons", "item_pearl.svg"), encoding="utf-8").read()
+    circles = []
+    pat = r'd="M([\d.]+) ([\d.]+)C([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)C[^"]*" fill="([^"]+)"'
+    for m in re.finditer(pat, txt):
+        cx, x3, cy = float(m.group(1)), float(m.group(7)), float(m.group(8))
+        circles.append((cx, cy, x3 - cx, m.group(9)))
+    d = 200.0  # 레이어 기준 눈 사이 거리 (크게 그려 두고 앱에서 줄여요)
+    s = d * 2.6 / 70
+    pad = 4
+    W, Hh = int(70 * s) + pad * 2, int(30 * s) + pad * 2
+    k = 4  # 4배로 그리고 줄여서 가장자리를 부드럽게
+    im = Image.new("RGBA", (W * k, Hh * k), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    for cx, cy, r, fill in circles:
+        box = [(cx - r) * s * k + pad * k, (cy - r) * s * k + pad * k,
+               (cx + r) * s * k + pad * k, (cy + r) * s * k + pad * k]
+        if fill == "white":
+            draw.ellipse(box, fill=(255, 255, 255, 255), outline=(0xC9, 0xC3, 0xB2, 255), width=round(1.2 * s * k))
+        else:
+            draw.ellipse(box, fill=(0xF2, 0xD2, 0x3C, 255))
+    im = im.resize((W, Hh), Image.LANCZOS)
+    # 금장식 중심 (35, 27) 기준으로 눈 기준점 위치를 거꾸로 계산
+    gx, gy = 35 * s + pad, 27 * s + pad
+    ax, ay = gx + 0.02 * d, gy - 2.69 * d
+    return im, dict(x=ax, y=ay, d=d, angle=-0.225)  # 목걸이는 기울이지 않아요 (옷 그림 평균 기울기)
+
+
 # 장신구 → (원본 그림, 종류)
 LAYERS = {
     "magic_hat": ("hama_custom_magic_hat.png", "hat"),
@@ -148,7 +181,6 @@ LAYERS = {
     "heart_glasses": ("hama_custom_heart_glasses.png", "glasses"),
     "bowtie": ("hama_custom_bowtie.png", "neck"),
     "scarf": ("hama_custom_scarf.png", "neck"),
-    # 진주 목걸이는 흰 티셔츠 위 흰 알이라 깔끔하게 오려지지 않아서 빼요 (혼자 입으면 피그마 그림 그대로)
 }
 
 # 눈이 안경에 가려진 그림: 둥근 안경 그림과 하마 위치가 같아요 (x 만 조금 달라요)
@@ -171,9 +203,16 @@ def anchors_of(name, a):
 
 
 def main():
-    out_dart = []
     layers = {}
-    for key, (src, kind) in LAYERS.items():
+    for key, (src, kind) in list(LAYERS.items()) + [("pearl", (None, "pearl"))]:
+        if kind == "pearl":
+            img, an = pearl_from_svg()
+            img.save(os.path.join(IMG, "hama_layer_pearl.png"), optimize=True)
+            layers[key] = dict(
+                asset="assets/images/hama_layer_pearl.png",
+                w=img.width, h=img.height, ax=an["x"], ay=an["y"], d=an["d"], angle=an["angle"],
+            )
+            continue
         a = load(src)
         an = anchors_of(src, a)
         if kind == "hat":
@@ -232,7 +271,7 @@ def main():
     combos = [
         ("crown", "round_glasses", "bowtie"),
         ("magic_hat", "sunglasses", "scarf"),
-        ("straw_hat", "heart_glasses", "bowtie"),
+        ("straw_hat", "heart_glasses", "pearl"),
     ]
     cell_w, cell_h = 200, 300
     sheet = Image.new("RGBA", (cell_w * 15, cell_h * len(combos)), (240, 240, 240, 255))

@@ -118,6 +118,7 @@ class HamaItemLook {
       art: 'assets/icons/item_pearl.svg',
       artSize: Size(70, 30),
       hama: 'assets/images/hama_custom_pearl.png',
+      layer: 'pearl',
       hamaSize: Size(174, 202),
       hamaTop: 42,
       hamaFit: BoxFit.cover,

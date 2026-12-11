@@ -57,6 +57,13 @@ void main() {
     );
   });
 
+  test('진주 목걸이도 옷 위에 겹쳐요 (피그마 진주 그림)', () {
+    expect(
+      EquippedHamaService.pick(items, {HamaSlot.outfit: 3, HamaSlot.neck: 6}),
+      const HamaLook('assets/images/hama_outfit_08.png', ['pearl']),
+    );
+  });
+
   test('옷 없이 장신구 두 개면 기본 흰 티셔츠 위에 겹쳐요', () {
     expect(
       EquippedHamaService.pick(items, {HamaSlot.hat: 1, HamaSlot.glasses: 2}),
@@ -82,6 +89,7 @@ void main() {
       'heart_glasses',
       'bowtie',
       'scarf',
+      'pearl',
     ]) {
       expect(LayeredHama.hasLayer(key), isTrue, reason: key);
     }
