@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/attendance_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/review_reminder_service.dart';
 import '../../services/review_service.dart';
 import '../../services/statistics_service.dart';
 import '../../services/user_service.dart';
@@ -14,6 +15,7 @@ Future<void> logoutAndGoToLogin(BuildContext context) async {
   UserService.clear();
   AttendanceService.clear();
   ReviewService.clear();
+  ReviewReminderService.clear().ignore();
   WrongNoteService.clear();
   StatisticsService.clear();
   if (!context.mounted) return;

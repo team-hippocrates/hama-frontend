@@ -5,6 +5,7 @@ import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
 import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
+import '../../services/review_reminder_service.dart';
 import '../../services/statistics_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -146,6 +147,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
         StatisticsService.refresh().ignore();
       }
       if (!mounted) return;
+      // 처음 맞힌 문제 (복습은 틀렸다가 맞혀 일정이 다시 시작될 때) → 복습할 날 알림 예약
+      if (result.isCorrect && (!widget.isReview || _wrongOnce)) {
+        ReviewReminderService.onLearned().ignore();
+      }
       setState(() {
         if (!result.isCorrect) _wrongOnce = true;
         _result = result;
