@@ -9,6 +9,7 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/sub_page_header.dart';
 import '../auth/logout.dart';
 import '../auth/password_recovery_screen.dart';
+import '../../widgets/equipped_hama.dart';
 
 // 프로필 수정 (피그마 "마이페이지 - 프로필 수정")
 // 닉네임·이름만 바꿀 수 있고, 아이디·생년월일은 잠겨 있어요
@@ -188,11 +189,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     top: 16,
                     width: 75.487,
                     height: 92,
-                    // 마이페이지 하마와 같은 그림 (피그마 75.5x92, 비율 같음)
-                    child: Image.asset(
-                      'assets/images/hama_mypage.png',
-                      fit: BoxFit.contain,
-                    ),
+                    // 마이페이지 하마와 같은 그림 (피그마 75.5x92, 꾸미기에서 입힌 모습)
+                    child: EquippedHama(),
                   ),
                 ],
               ),

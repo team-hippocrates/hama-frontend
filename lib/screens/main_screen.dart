@@ -14,6 +14,7 @@ import 'quiz/quiz_play_screen.dart';
 import 'quiz/quiz_screen.dart';
 import 'shop/shop_screen.dart';
 import 'mypage/mypage_screen.dart';
+import '../services/equipped_hama_service.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -118,6 +119,7 @@ class _MainScreenState extends State<MainScreen> {
         UserService.refresh(),
         AttendanceService.refresh(),
         ReviewService.refresh(),
+        EquippedHamaService.refresh(),
         WrongNoteService.load(),
         StatisticsService.refresh(),
       ]);
