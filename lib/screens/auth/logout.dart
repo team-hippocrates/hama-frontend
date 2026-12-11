@@ -64,3 +64,25 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
     const SnackBar(content: Text('탈퇴했어요. 그동안 함께해 줘서 고마워요!')),
   );
 }
+
+// 비밀번호를 바꾼 뒤 "로그인하러 가기": 모든 기기에서 로그아웃하고 로그인 화면으로
+Future<void> goToLoginAfterPasswordChange(BuildContext context) async {
+  try {
+    await AuthService.signOutAfterPasswordReset();
+  } catch (_) {
+    try {
+      await AuthService.signOut();
+    } catch (_) {}
+  }
+  UserService.clear();
+  AttendanceService.clear();
+  ReviewService.clear();
+  ReviewReminderService.clear().ignore();
+  WrongNoteService.clear();
+  StatisticsService.clear();
+  if (!context.mounted) return;
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const LoginScreen()),
+    (route) => false,
+  );
+}

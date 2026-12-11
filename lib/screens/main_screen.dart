@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/quiz_options.dart';
+import '../services/api_client.dart';
 import '../services/attendance_service.dart';
 import '../services/quiz_service.dart';
 import '../services/review_service.dart';
@@ -7,6 +8,7 @@ import '../services/statistics_service.dart';
 import '../services/wrong_note_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
+import 'auth/logout.dart';
 import 'home/home_screen.dart';
 import 'quiz/quiz_play_screen.dart';
 import 'quiz/quiz_screen.dart';
@@ -124,6 +126,10 @@ class _MainScreenState extends State<MainScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+      // 로그인이 풀렸으면(다른 곳에서 비밀번호를 바꿨을 때 등) 로그인 화면으로
+      if (e is ApiException && e.statusCode == 401) {
+        await logoutAndGoToLogin(context);
+      }
     }
   }
 
