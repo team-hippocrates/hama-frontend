@@ -101,12 +101,47 @@ class DueReview {
     required this.reviewDay,
     required this.dueDate,
     required this.quiz,
+    this.laterReviewIds = const [],
   });
 
   final int reviewId;
   final int reviewDay; // 처음 맞힌 날로부터 며칠째 복습인지 (0, 3, 7, 14, 30)
   final DateTime dueDate; // 복습할 날 (날짜만)
   final Quiz quiz;
+  // 같은 문제의 다음 차례 복습도 이미 날이 됐으면 그 id 들 (0일차를 미뤄서 3일차까지 같이 온 경우)
+  // 한 번 맞히면 같이 끝내요 → 같은 문제가 두 번 나오지 않아요
+  final List<int> laterReviewIds;
+
+  // 같은 문제는 가장 앞 차례 하나만 남기고, 나머지 id 는 laterReviewIds 로 묶어요 (순서는 그대로)
+  static List<DueReview> mergeSameQuiz(List<DueReview> reviews) {
+    final first = <int, DueReview>{};
+    final later = <int, List<int>>{};
+    for (final r in reviews) {
+      final old = first[r.quiz.id];
+      if (old == null) {
+        first[r.quiz.id] = r;
+      } else if (r.reviewDay < old.reviewDay) {
+        first[r.quiz.id] = r;
+        later[r.quiz.id] = [...?later[r.quiz.id], old.reviewId];
+      } else {
+        later[r.quiz.id] = [...?later[r.quiz.id], r.reviewId];
+      }
+    }
+    final seen = <int>{};
+    return [
+      for (final r in reviews)
+        if (seen.add(r.quiz.id))
+          first[r.quiz.id]!._withLater(later[r.quiz.id] ?? const []),
+    ];
+  }
+
+  DueReview _withLater(List<int> ids) => DueReview(
+    reviewId: reviewId,
+    reviewDay: reviewDay,
+    dueDate: dueDate,
+    quiz: quiz,
+    laterReviewIds: ids,
+  );
 
   // 오늘 기준 며칠 지났는지 (0이면 오늘, 양수면 기한 지남)
   int daysOverdue(DateTime today) =>
