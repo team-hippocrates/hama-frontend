@@ -46,8 +46,11 @@ Future<void> playReviews(
     if (!navigator.mounted) return;
     final next = await navigator.push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            QuizPlayScreen.review(quiz: review.quiz, reviewId: review.reviewId),
+        builder: (_) => QuizPlayScreen.review(
+          quiz: review.quiz,
+          reviewId: review.reviewId,
+          laterReviewIds: review.laterReviewIds,
+        ),
       ),
     );
     if (next != true) return;
@@ -62,18 +65,21 @@ class QuizPlayScreen extends StatefulWidget {
     super.key,
     required this.quiz,
     required QuizDifficulty this.difficulty,
-  }) : reviewId = null;
+  }) : reviewId = null,
+       laterReviewIds = const [];
 
   // 복습 문제 풀기 (POST /api/v1/reviews/{reviewId}/submit 으로 채점)
   const QuizPlayScreen.review({
     super.key,
     required this.quiz,
     required int this.reviewId,
+    this.laterReviewIds = const [],
   }) : difficulty = null;
 
   final Quiz quiz;
   final QuizDifficulty? difficulty; // 퀴즈 화면에서 고른 난이도 (태그에 보여줘요)
   final int? reviewId;
+  final List<int> laterReviewIds; // 같은 문제의 밀린 다음 차례 복습 (맞히면 같이 끝내요)
 
   bool get isReview => reviewId != null;
 
@@ -120,7 +126,11 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     try {
       final reviewId = widget.reviewId;
       final result = reviewId != null
-          ? await QuizService.submitReview(reviewId, answer)
+          ? await QuizService.submitReview(
+              reviewId,
+              answer,
+              laterReviewIds: widget.laterReviewIds,
+            )
           : await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
       if (!result.isCorrect && !widget.isReview) {

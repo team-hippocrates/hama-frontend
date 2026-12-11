@@ -4,7 +4,7 @@ enum HamaSlot {
   hat('hat', '모자', 'assets/icons/tab_item_hat.svg'),
   glasses('glasses', '안경', 'assets/icons/tab_item_glasses.svg'),
   neck('neck', '목 장식', 'assets/icons/tab_item_neck.svg'),
-  // TODO(백엔드): 옷 세트 equip_slot 값이 정해지면 맞추기 (지금은 'outfit'으로 가정)
+  // 서버 옷 세트 상품 14개 (백엔드 #44), 흰 티셔츠는 앱 기본 옷
   outfit('outfit', '옷 세트', 'assets/icons/tab_item_outfit.svg'),
   background('background', '배경', 'assets/icons/tab_item_bg.svg');
 

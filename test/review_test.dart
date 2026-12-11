@@ -24,4 +24,29 @@ void main() {
     expect(r.daysOverdue(DateTime(2026, 12, 4, 15)), 2);
     expect(r.daysOverdue(DateTime(2026, 12, 2, 9)), 0);
   });
+
+  test('같은 문제의 0일차·3일차가 같이 오면 한 번만 보여 줘요', () {
+    DueReview row(int id, int quizId, int day, String due) =>
+        DueReview.fromJson({
+          'review_id': id,
+          'review_day': day,
+          'due_date': due,
+          'quiz': {
+            'id': quizId,
+            'category_id': 1,
+            'type': 'ox',
+            'question': 'Q$quizId',
+          },
+        });
+
+    final merged = DueReview.mergeSameQuiz([
+      row(336, 86, 0, '2026-12-07'),
+      row(273, 75, 3, '2026-12-08'),
+      row(337, 86, 3, '2026-12-10'),
+    ]);
+
+    expect(merged.map((r) => r.reviewId), [336, 273]);
+    expect(merged.first.laterReviewIds, [337]);
+    expect(merged.last.laterReviewIds, isEmpty);
+  });
 }
