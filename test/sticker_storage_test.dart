@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_hama/models/sticker.dart';
+import 'package:smart_hama/screens/shop/sticker_storage_screen.dart';
 
 void main() {
   UserItem item(int id, String name, String at) => UserItem.fromJson({
@@ -24,5 +26,31 @@ void main() {
 
   test('산 게 없으면 빈 목록', () {
     expect(OwnedSticker.group(const []), isEmpty);
+  });
+
+  testWidgets('스티커를 누르면 크게 보기 + 보내기 팝업', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StickerStorageScreen(
+          initialStickers: OwnedSticker.group([
+            item(1, '쿠키먹는 하마', '2026-11-20T10:00:00Z'),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('쿠키먹는 하마'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('보내기'), findsOneWidget);
+    expect(find.textContaining('카카오톡으로 보내거나'), findsOneWidget);
+
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
   });
 }

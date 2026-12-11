@@ -1,0 +1,158 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../models/sticker.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_text_styles.dart';
+import '../../../widgets/sticker_image.dart';
+
+// 보관함 스티커 크게 보기 + 보내기 (카카오톡 등 공유 창, 사진에 저장)
+// 피그마에 이 팝업 디자인이 없어서 확인 팝업(1186:2465)과 같은 모양으로 맞췄어요
+Future<void> showStickerShareDialog(
+  BuildContext context, {
+  required OwnedSticker sticker,
+  required Color imageBackground,
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0x6B1E2A38),
+    builder: (context) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+      child: Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: SizedBox(
+          width: 310,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 200,
+                  height: 184,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: imageBackground,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: StickerImage(
+                    name: sticker.name,
+                    imageUrl: sticker.imageUrl,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  sticker.name,
+                  style: AppTextStyles.jua(22, lineHeight: 29),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '카카오톡으로 보내거나 사진에 저장해서\n이모티콘처럼 써 보세요!',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.noto(
+                    13,
+                    FontWeight.w500,
+                    color: AppColors.textSecondary,
+                    lineHeight: 19,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: _button(
+                        '닫기',
+                        background: AppColors.surface,
+                        border: AppColors.inputBorder,
+                        color: AppColors.textPrimary,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                    Expanded(
+                      child: Builder(
+                        builder: (buttonContext) => _button(
+                          '보내기',
+                          background: AppColors.blue,
+                          color: AppColors.textOnButton,
+                          onTap: () => _share(buttonContext, sticker),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// 스티커 그림을 폰 공유 창으로 보내요 (카카오톡, 사진에 저장 등)
+// 웹에서 공유 창이 없으면(PC 브라우저) 그림 파일로 내려받아요
+Future<void> _share(BuildContext context, OwnedSticker sticker) async {
+  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  if (asset == null) return;
+  // 아이패드는 공유 창을 띄울 위치가 필요해요 (누른 버튼 자리)
+  final box = context.findRenderObject() as RenderBox?;
+  final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    final data = await rootBundle.load(asset);
+    final fileName = '똑똑하마_${sticker.name.replaceAll(' ', '_')}.png';
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            data.buffer.asUint8List(),
+            mimeType: 'image/png',
+            name: fileName,
+          ),
+        ],
+        fileNameOverrides: [fileName],
+        downloadFallbackEnabled: true,
+        sharePositionOrigin: origin,
+      ),
+    );
+  } catch (e) {
+    debugPrint('스티커 보내기 실패: $e');
+    messenger?.showSnackBar(
+      const SnackBar(content: Text('스티커를 보내지 못했어요. 다시 시도해 주세요.')),
+    );
+  }
+}
+
+Widget _button(
+  String text, {
+  required Color background,
+  required Color color,
+  Color? border,
+  required VoidCallback onTap,
+}) {
+  return GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 50,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: background,
+        border: border == null ? null : Border.all(color: border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.noto(
+          16,
+          FontWeight.w700,
+          color: color,
+          lineHeight: 22,
+        ),
+      ),
+    ),
+  );
+}
