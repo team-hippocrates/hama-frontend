@@ -55,6 +55,32 @@ class AuthService {
     return _auth.resetPasswordForEmail(email, redirectTo: redirect);
   }
 
+  // 비밀번호 찾기·변경을 앱 화면(인증번호)으로 하는 중이면 true
+  // → 인증번호 확인 때 나오는 "비밀번호 재설정" 이벤트로 메일 링크 화면이 또 열리지 않게 해요
+  static bool recoveryInApp = false;
+
+  // 메일로 받은 6자리 인증번호 확인 (맞으면 그 계정으로 로그인돼요)
+  // 아이디를 적었으면 가입할 때 아이디와 같은지도 확인해요
+  static Future<void> verifyRecoveryCode(
+    String email,
+    String code, {
+    String? username,
+  }) async {
+    recoveryInApp = true;
+    await _auth.verifyOTP(email: email, token: code, type: OtpType.recovery);
+    final saved = signupUsername;
+    if (username != null &&
+        username.isNotEmpty &&
+        saved != null &&
+        saved != username) {
+      throw const RecoveryUsernameMismatch();
+    }
+  }
+
+  // 새 비밀번호 저장 (인증번호 확인 뒤)
+  static Future<void> updatePassword(String password) =>
+      _auth.updateUser(UserAttributes(password: password));
+
   static Future<void> updateRecoveredPassword(
     String userId,
     String password,
@@ -104,4 +130,9 @@ class AuthService {
 
   // 로그아웃
   static Future<void> signOut() => _auth.signOut();
+}
+
+// 아이디와 이메일이 같은 계정이 아닐 때
+class RecoveryUsernameMismatch implements Exception {
+  const RecoveryUsernameMismatch();
 }

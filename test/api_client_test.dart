@@ -97,4 +97,49 @@ void main() {
     expect(results, everyElement({'ok': true}));
     expect(refreshCount, 1);
   });
+
+  test('조회가 서버 오류(500)면 한 번 더 시도해요', () async {
+    ApiClient.retryDelay = Duration.zero;
+    ApiClient.tokenProvider = () async => 'fresh';
+    var calls = 0;
+    ApiClient.client = MockClient((req) async {
+      calls++;
+      if (calls == 1) return _json({'detail': '복습 대상 조회 중 오류가 발생했습니다.'}, 500);
+      return _json({'total': 0, 'reviews': []});
+    });
+
+    expect(await ApiClient.get('/reviews/due'), {'total': 0, 'reviews': []});
+    expect(calls, 2);
+  });
+
+  test('다시 해도 실패하면 오류를 알려요 (두 번만 시도)', () async {
+    ApiClient.retryDelay = Duration.zero;
+    ApiClient.tokenProvider = () async => 'fresh';
+    var calls = 0;
+    ApiClient.client = MockClient((req) async {
+      calls++;
+      return _json({'detail': '복습 대상 조회 중 오류가 발생했습니다.'}, 500);
+    });
+
+    await expectLater(
+      ApiClient.get('/reviews/due'),
+      throwsA(isA<ApiException>()),
+    );
+    expect(calls, 2);
+  });
+
+  test('토큰 갱신이 멈추면 기다리지 않고 로그인 안내로 끝나요', () async {
+    useServer();
+    ApiClient.refreshTimeout = const Duration(milliseconds: 50);
+    ApiClient.tokenProvider = () async => 'old';
+    ApiClient.tokenRefresher = () => Completer<String?>().future; // 영영 안 끝나요
+
+    await expectLater(
+      ApiClient.get('/me'),
+      throwsA(
+        isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401),
+      ),
+    );
+    ApiClient.refreshTimeout = const Duration(seconds: 10);
+  });
 }

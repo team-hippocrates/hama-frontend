@@ -69,6 +69,7 @@ class _MyAppState extends State<MyApp> {
   void _onAuthChange(AuthState state) {
     final userId = state.session?.user.id;
     if (_recoveryOpen ||
+        AuthService.recoveryInApp || // 앱 안 인증번호 흐름이 직접 다음 화면을 열어요
         state.event != AuthChangeEvent.passwordRecovery ||
         userId == null) {
       return;
@@ -85,7 +86,9 @@ class _MyAppState extends State<MyApp> {
           builder: (_) => PasswordResetScreen(
             updatePassword: (password) =>
                 AuthService.updateRecoveredPassword(userId, password),
-            onCompleted: () => _finishRecovery(updated: true),
+            onCompleted: () async {},
+            // "비밀번호를 바꿨어요!" → 로그인하러 가기
+            onFinished: (_) => _finishRecovery(updated: true),
             onCancel: () => _finishRecovery(updated: false),
           ),
         ),

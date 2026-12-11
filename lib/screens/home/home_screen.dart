@@ -4,6 +4,7 @@ import '../../models/quiz.dart';
 import '../../models/review_item.dart';
 import '../../services/review_service.dart';
 import '../main_screen.dart';
+import '../mypage/wrong_note_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../../services/attendance_service.dart';
 import '../../services/statistics_service.dart';
@@ -123,18 +124,30 @@ class HomeScreen extends StatelessWidget {
             // 복습 카드를 누르면 밀린 것부터 차례로 복습해요
             ValueListenableBuilder(
               valueListenable: ReviewService.due,
-              builder: (context, reviews, _) => GestureDetector(
-                onTap: reviews == null || reviews.isEmpty
-                    ? null
-                    : () => _startReviews(context, reviews),
-                child: ReviewCard(
-                  title: _reviewTitle(reviews),
-                  items: [
-                    for (final r in (reviews ?? const <DueReview>[]).take(2))
-                      _reviewRow(r),
-                  ],
-                ),
-              ),
+              builder: (context, reviews, _) =>
+                  reviews != null && reviews.isEmpty
+                  // 복습할 문제가 없으면 피그마 "복습할 문제 없음" 카드
+                  ? ReviewEmptyCard(
+                      onWrongNote: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const WrongNoteScreen(),
+                        ),
+                      ),
+                    )
+                  : GestureDetector(
+                      onTap: reviews == null || reviews.isEmpty
+                          ? null
+                          : () => _startReviews(context, reviews),
+                      child: ReviewCard(
+                        title: _reviewTitle(reviews),
+                        items: [
+                          for (final r in (reviews ?? const <DueReview>[]).take(
+                            2,
+                          ))
+                            _reviewRow(r),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),

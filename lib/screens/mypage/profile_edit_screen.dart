@@ -332,6 +332,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         MaterialPageRoute(
           builder: (_) => PasswordResetRequestScreen(
             initialEmail: AuthService.currentEmail ?? '',
+            initialUsername: AuthService.signupUsername ?? '',
           ),
         ),
       ),

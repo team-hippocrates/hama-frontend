@@ -28,6 +28,9 @@ class ApiClient {
   // 서버 요청에 쓰는 http 클라이언트 (테스트에서 바꿔 끼울 수 있어요)
   static http.Client client = http.Client();
 
+  // 조회를 다시 시도하기 전에 잠깐 기다리는 시간 (테스트에서 줄여요)
+  static Duration retryDelay = const Duration(milliseconds: 700);
+
   // 지금 로그인 토큰 / 토큰 새로 받기 (테스트에서 바꿔 끼울 수 있어요)
   static Future<String?> Function() tokenProvider = _supabaseToken;
   static Future<String?> Function() tokenRefresher = _supabaseRefresh;
@@ -51,8 +54,12 @@ class ApiClient {
 
   // 여러 요청이 동시에 갱신을 부탁해도 갱신은 한 번만 해요
   static Future<String?>? _refreshing;
-  static Future<String?> _refreshToken() =>
-      _refreshing ??= tokenRefresher().whenComplete(() => _refreshing = null);
+  // 갱신이 멈춰 버리면(Supabase 가 응답을 안 주면) 기다리다 화면이 "-" 로 멈춰요 → 오래 걸리면 포기
+  static Duration refreshTimeout = const Duration(seconds: 10);
+  static Future<String?> _refreshToken() => _refreshing ??= tokenRefresher()
+      .then<String?>((token) => token) // Future<String> 이 와도 null 을 돌려줄 수 있게
+      .timeout(refreshTimeout, onTimeout: () => null)
+      .whenComplete(() => _refreshing = null);
 
   static Map<String, String> _headers(String? token) => {
     'Content-Type': 'application/json',
@@ -67,6 +74,16 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
   }) async {
+    // 조회는 서버가 잠깐 실패하면(5xx·연결 오류) 한 번 더 시도해요
+    // (로그인 직후 여러 요청이 한꺼번에 갈 때 가끔 실패해요)
+    http.Response? first;
+    try {
+      first = await _send((h) => client.get(_uri(path, query), headers: h));
+    } on ApiException {
+      // 연결 오류 → 아래에서 다시 시도
+    }
+    if (first != null && first.statusCode < 500) return _decode(first);
+    await Future<void>.delayed(retryDelay);
     final res = await _send((h) => client.get(_uri(path, query), headers: h));
     return _decode(res);
   }
