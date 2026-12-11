@@ -39,17 +39,14 @@ void main() {
     );
   });
 
-  test('마지막 자리를 모르면 모자 · 안경 · 목 장식 · 옷 세트 순서', () {
+  test('마지막 자리를 모르면 옷 세트 · 모자 · 안경 · 목 장식 순서', () {
     expect(
-      EquippedHamaService.pick(items, {
-        HamaSlot.glasses: 2,
-        HamaSlot.outfit: 3,
-      }),
-      'assets/images/hama_custom_sunglasses.png',
+      EquippedHamaService.pick(items, {HamaSlot.hat: 1, HamaSlot.outfit: 3}),
+      'assets/images/hama_outfit_05.png',
     );
     expect(
-      EquippedHamaService.pick(items, {HamaSlot.outfit: 3}),
-      'assets/images/hama_outfit_05.png',
+      EquippedHamaService.pick(items, {HamaSlot.hat: 1, HamaSlot.glasses: 2}),
+      'assets/images/hama_custom_crown.png',
     );
   });
 

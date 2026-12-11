@@ -9,6 +9,7 @@ import '../../services/review_reminder_service.dart';
 import '../../services/statistics_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../widgets/fit_on_screen.dart';
 import '../../widgets/primary_button.dart';
 import 'widgets/exit_block_dialog.dart';
 import 'widgets/quiz_result_view.dart';
@@ -216,129 +217,137 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      // 한 화면에 들어가면 스크롤 없음, 문제가 길어 넘칠 때만 화면 전체가 스크롤
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // 피그마(844)보다 화면이 낮으면 빈 간격부터 줄여요 (0~1)
-          final t = (math.max(0.0, 844 - constraints.maxHeight) / 145).clamp(
-            0.0,
-            1.0,
-          );
-          double gap(double figma, double min) => figma - (figma - min) * t;
-          // 닫기 버튼은 위에서 66, 제출 버튼은 아래에서 40
-          final top = math.max(gap(66, 16), padding.top + 16);
-          final bottom = math.max(gap(40, 24), padding.bottom + 12);
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 닫기 (24x24 영역 안에 X)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: GestureDetector(
-                          onTap: _tryExit,
-                          behavior: HitTestBehavior.opaque,
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: Center(
-                              child: SvgPicture.asset(
-                                'assets/icons/ic_close.svg',
-                                width: 14.2,
-                                height: 14.2,
+      // 한 화면에 들어가면 스크롤 없음
+      // 조금 넘치면(화면이 낮거나 문제가 조금 길 때) 빈 간격부터 줄여 한 화면에 맞추고,
+      // 다 줄여도 넘칠 만큼 문제가 길 때만 화면 전체가 스크롤
+      body: FitOnScreen(
+        maxShrink: _maxShrink,
+        baseShrink: (height) =>
+            math.min(math.max(0.0, 844 - height), _maxShrink),
+        builder: (shrink, controller) => LayoutBuilder(
+          builder: (context, constraints) {
+            // 줄인 정도 (0 = 피그마 그대로, 1 = 빈 간격을 가장 작게)
+            final t = (shrink / _maxShrink).clamp(0.0, 1.0);
+            double gap(double figma, double min) => figma - (figma - min) * t;
+            // 닫기 버튼은 위에서 66, 제출 버튼은 아래에서 40
+            final top = math.max(gap(66, 16), padding.top + 16);
+            final bottom = math.max(gap(40, 24), padding.bottom + 12);
+            return SingleChildScrollView(
+              controller: controller,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 닫기 (24x24 영역 안에 X)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: _tryExit,
+                            behavior: HitTestBehavior.opaque,
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  'assets/icons/ic_close.svg',
+                                  width: 14.2,
+                                  height: 14.2,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      SizedBox(height: gap(32, 16)),
-                      Row(
-                        spacing: 6,
-                        children: [
-                          if (quiz.categoryName != null)
-                            _tag(
-                              quiz.categoryName!,
-                              background: AppColors.blueLight,
-                              color: AppColors.blueDeep,
-                            ),
-                          // 문제의 실제 난이도 (없으면 고른 난이도)
-                          _tag(
-                            widget.isReview
-                                ? '복습'
-                                : '난이도 ${(quiz.difficulty ?? widget.difficulty)?.label ?? ''}',
-                            background: AppColors.yellow,
-                            color: AppColors.difficultyText,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _questionCard(quiz.question),
-                      SizedBox(
-                        height: isOxLayout ? gap(40, 20) : gap(78.88, 24),
-                      ),
-                      if (isOxLayout)
+                        SizedBox(height: gap(32, 16)),
                         Row(
-                          spacing: 12,
+                          spacing: 6,
                           children: [
-                            for (final c in choices)
-                              Expanded(child: _oxCard(c)),
+                            if (quiz.categoryName != null)
+                              _tag(
+                                quiz.categoryName!,
+                                background: AppColors.blueLight,
+                                color: AppColors.blueDeep,
+                              ),
+                            // 문제의 실제 난이도 (없으면 고른 난이도)
+                            _tag(
+                              widget.isReview
+                                  ? '복습'
+                                  : '난이도 ${(quiz.difficulty ?? widget.difficulty)?.label ?? ''}',
+                              background: AppColors.yellow,
+                              color: AppColors.difficultyText,
+                            ),
                           ],
-                        )
-                      else
-                        Column(
-                          spacing: 10,
-                          children: [
-                            for (var i = 0; i < choices.length; i++)
-                              _choiceTile(choices[i], i + 1),
-                          ],
-                        ),
-                      const Spacer(),
-                      SizedBox(height: gap(24, 16)),
-                      // 답을 고르면 버튼 위에 안내 문구가 나와요
-                      if (_selected != null) ...[
-                        Text(
-                          quiz.isOx
-                              ? '제출하면 바로 채점돼요'
-                              : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
-                          textAlign: TextAlign.center,
-                          style: quiz.isOx
-                              ? AppTextStyles.noto(
-                                  13,
-                                  FontWeight.w500,
-                                  color: AppColors.textSecondary,
-                                )
-                              : const TextStyle(
-                                  fontFamily: 'Pretendard',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textSecondary,
-                                ),
                         ),
                         const SizedBox(height: 12),
+                        _questionCard(quiz.question),
+                        SizedBox(
+                          height: isOxLayout ? gap(40, 20) : gap(78.88, 24),
+                        ),
+                        if (isOxLayout)
+                          Row(
+                            spacing: 12,
+                            children: [
+                              for (final c in choices)
+                                Expanded(child: _oxCard(c)),
+                            ],
+                          )
+                        else
+                          Column(
+                            spacing: 10,
+                            children: [
+                              for (var i = 0; i < choices.length; i++)
+                                _choiceTile(choices[i], i + 1),
+                            ],
+                          ),
+                        const Spacer(),
+                        SizedBox(height: gap(24, 16)),
+                        // 답을 고르면 버튼 위에 안내 문구가 나와요
+                        if (_selected != null) ...[
+                          Text(
+                            quiz.isOx
+                                ? '제출하면 바로 채점돼요'
+                                : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
+                            textAlign: TextAlign.center,
+                            style: quiz.isOx
+                                ? AppTextStyles.noto(
+                                    13,
+                                    FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                  )
+                                : const TextStyle(
+                                    fontFamily: 'Pretendard',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                  ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        PrimaryButton(
+                          text: _submitting ? '채점 중…' : '제출하기',
+                          onPressed: _selected == null || _submitting
+                              ? null
+                              : _submit,
+                          disabledBackgroundColor: AppColors.blueDisabled,
+                          disabledForegroundColor: AppColors.textSecondary,
+                        ),
                       ],
-                      PrimaryButton(
-                        text: _submitting ? '채점 중…' : '제출하기',
-                        onPressed: _selected == null || _submitting
-                            ? null
-                            : _submit,
-                        disabledBackgroundColor: AppColors.blueDisabled,
-                        disabledForegroundColor: AppColors.textSecondary,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
+
+  // 줄일 수 있는 빈 간격 합 (위 50 + 닫기 아래 16 + 문제 카드 아래 54.88 + 버튼 위 8 + 아래 16)
+  static const _maxShrink = 145.0;
 
   // "역사", "난이도 중" 태그
   Widget _tag(String text, {required Color background, required Color color}) {

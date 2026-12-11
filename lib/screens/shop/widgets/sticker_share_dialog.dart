@@ -1,13 +1,22 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../models/sticker.dart';
+import '../../../services/clipboard/image_clipboard.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/sticker_image.dart';
 
-// 보관함 스티커 크게 보기 + 보내기 (카카오톡 등 공유 창, 사진에 저장)
+// PC 브라우저: 공유 창 대신 그림을 복사해서 카카오톡 채팅창에 Ctrl+V 로 붙여넣어요
+bool get _copyMode =>
+    kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.linux);
+
+// 보관함 스티커 크게 보기 + 보내기 (폰: 카카오톡 등 공유 창·사진에 저장 / PC: 복사)
 // 피그마에 이 팝업 디자인이 없어서 확인 팝업(1186:2465)과 같은 모양으로 맞췄어요
 Future<void> showStickerShareDialog(
   BuildContext context, {
@@ -50,7 +59,9 @@ Future<void> showStickerShareDialog(
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '카카오톡으로 보내거나 사진에 저장해서\n이모티콘처럼 써 보세요!',
+                  _copyMode
+                      ? '복사한 뒤 카카오톡 채팅창에 붙여넣기(Ctrl+V)\n하면 이모티콘처럼 보낼 수 있어요!'
+                      : '카카오톡으로 보내거나 사진에 저장해서\n이모티콘처럼 써 보세요!',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.noto(
                     13,
@@ -75,10 +86,12 @@ Future<void> showStickerShareDialog(
                     Expanded(
                       child: Builder(
                         builder: (buttonContext) => _button(
-                          '보내기',
+                          _copyMode ? '복사하기' : '보내기',
                           background: AppColors.blue,
                           color: AppColors.textOnButton,
-                          onTap: () => _share(buttonContext, sticker),
+                          onTap: () => _copyMode
+                              ? _copy(buttonContext, sticker)
+                              : _share(buttonContext, sticker),
                         ),
                       ),
                     ),
@@ -93,8 +106,26 @@ Future<void> showStickerShareDialog(
   );
 }
 
+// PC 브라우저: 그림을 클립보드에 복사하고 팝업을 닫아요 (복사가 안 되면 공유 창 → 내려받기)
+Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
+  final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
+  if (asset == null) return;
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final data = await rootBundle.load(asset);
+  final copied = await copyPngToClipboard(data.buffer.asUint8List());
+  if (!copied) {
+    if (context.mounted) await _share(context, sticker);
+    return;
+  }
+  navigator.pop();
+  messenger?.showSnackBar(
+    const SnackBar(content: Text('복사했어요! 카카오톡 채팅창에서 Ctrl+V 로 붙여넣어 보내세요.')),
+  );
+}
+
 // 스티커 그림을 폰 공유 창으로 보내요 (카카오톡, 사진에 저장 등)
-// 웹에서 공유 창이 없으면(PC 브라우저) 그림 파일로 내려받아요
+// 웹에서 공유 창이 없으면 그림 파일로 내려받아요
 Future<void> _share(BuildContext context, OwnedSticker sticker) async {
   final asset = StickerImage.assetFor(sticker.name, sticker.imageUrl);
   if (asset == null) return;

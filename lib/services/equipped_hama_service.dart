@@ -50,7 +50,7 @@ class EquippedHamaService {
   }
 
   // 아이템 그림은 "그 아이템 하나를 입은 하마 통그림"이라 겹칠 수 없어요
-  // → 마지막에 입힌 자리 → 모자 · 안경 · 목 장식 · 옷 세트 순서로 하나만 (배경은 빼요)
+  // → 마지막에 입힌 자리 → 옷 세트 · 모자 · 안경 · 목 장식 순서로 하나만 (배경은 빼요)
   static String? pick(
     List<HamaItem> items,
     Map<HamaSlot, int> equipped, {
@@ -66,10 +66,10 @@ class EquippedHamaService {
     }
 
     const order = [
+      HamaSlot.outfit,
       HamaSlot.hat,
       HamaSlot.glasses,
       HamaSlot.neck,
-      HamaSlot.outfit,
     ];
     if (last != null && order.contains(last)) {
       final found = hamaOf(last);
