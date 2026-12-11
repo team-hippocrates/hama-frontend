@@ -112,36 +112,39 @@ class DueReview {
   // 한 번 맞히면 같이 끝내요 → 같은 문제가 두 번 나오지 않아요
   final List<int> laterReviewIds;
 
-  // 같은 문제는 가장 앞 차례 하나만 남기고, 나머지 id 는 laterReviewIds 로 묶어요 (순서는 그대로)
+  // 복습은 처음 맞힌 날로부터 3·7·14·30일에 해요 (맞힌 문제, 틀렸다가 맞힌 문제 모두)
+  // 서버는 0일차(맞힌 당일)도 만들지만 앱에서는 보여 주지 않아요
+  static const shownReviewDays = [3, 7, 14, 30];
+
+  // 같은 문제는 한 번만 보여 줘요 (순서는 그대로)
+  // - 0일차만 온 문제는 숨겨요 → 3일차가 되면 0일차와 같이 나와요
+  // - 제출은 가장 앞 차례(reviewId)부터, 나머지 id 는 laterReviewIds 로 같이 끝내요
+  // - 화면에 보이는 차례·날짜는 0일차를 뺀 가장 앞 차례 기준이에요
   static List<DueReview> mergeSameQuiz(List<DueReview> reviews) {
-    final first = <int, DueReview>{};
-    final later = <int, List<int>>{};
+    final groups = <int, List<DueReview>>{};
     for (final r in reviews) {
-      final old = first[r.quiz.id];
-      if (old == null) {
-        first[r.quiz.id] = r;
-      } else if (r.reviewDay < old.reviewDay) {
-        first[r.quiz.id] = r;
-        later[r.quiz.id] = [...?later[r.quiz.id], old.reviewId];
-      } else {
-        later[r.quiz.id] = [...?later[r.quiz.id], r.reviewId];
-      }
+      (groups[r.quiz.id] ??= []).add(r);
     }
     final seen = <int>{};
-    return [
-      for (final r in reviews)
-        if (seen.add(r.quiz.id))
-          first[r.quiz.id]!._withLater(later[r.quiz.id] ?? const []),
-    ];
+    final out = <DueReview>[];
+    for (final r in reviews) {
+      if (!seen.add(r.quiz.id)) continue;
+      final group = [...groups[r.quiz.id]!]
+        ..sort((a, b) => a.reviewDay.compareTo(b.reviewDay));
+      final shown = group.where((g) => g.reviewDay > 0);
+      if (shown.isEmpty) continue; // 0일차만 → 아직 복습할 날이 아니에요
+      out.add(
+        DueReview(
+          reviewId: group.first.reviewId,
+          reviewDay: shown.first.reviewDay,
+          dueDate: shown.first.dueDate,
+          quiz: group.first.quiz,
+          laterReviewIds: [for (final g in group.skip(1)) g.reviewId],
+        ),
+      );
+    }
+    return out;
   }
-
-  DueReview _withLater(List<int> ids) => DueReview(
-    reviewId: reviewId,
-    reviewDay: reviewDay,
-    dueDate: dueDate,
-    quiz: quiz,
-    laterReviewIds: ids,
-  );
 
   // 오늘 기준 며칠 지났는지 (0이면 오늘, 양수면 기한 지남)
   int daysOverdue(DateTime today) =>
