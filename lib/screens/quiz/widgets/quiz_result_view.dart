@@ -42,19 +42,32 @@ class QuizResultView extends StatelessWidget {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
     final bottom = math.max(isCorrect ? 40.0 : 36.0, bottomSafe + 8);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 피그마(844 높이)보다 화면이 낮으면 위쪽 여백부터 줄여 한 화면에 다 보이게 해요
-        final shrink = math.min(
-          math.max(0.0, 844 - constraints.maxHeight),
-          isCorrect ? 87.0 : 97.0,
-        );
-        return _page(bottom, shrink);
-      },
+    // 피그마(844 높이)보다 화면이 낮으면 위쪽 여백부터 줄이고,
+    // 그래도 조금 넘치면 하마 그림·아래 여백까지 줄여 한 화면에 다 보이게 해요
+    // (해설이 아주 길어 다 줄여도 넘칠 때만 화면 전체가 스크롤)
+    return _FitOnScreen(
+      maxShrink: isCorrect ? _correctMaxShrink : _wrongMaxShrink,
+      baseShrink: (height) =>
+          math.min(math.max(0.0, 844 - height), isCorrect ? 87.0 : 97.0),
+      builder: (shrink, controller) => _page(bottom, shrink, controller),
     );
   }
 
-  Widget _page(double bottom, double shrink) {
+  // 줄일 수 있는 높이: 위 여백 → 하마 그림 → 하마 아래 여백 순서
+  static const _correctMaxShrink = 87.0 + 46 + 21;
+  static const _wrongMaxShrink = 97.0 + 40 + 10;
+
+  // 줄일 높이를 위 여백 / 하마 그림 / 하마 아래 여백으로 나눠요
+  ({double top, double image, double gap}) _split(double shrink) {
+    final topMax = isCorrect ? 87.0 : 97.0;
+    final imageMax = isCorrect ? 46.0 : 40.0;
+    final top = math.min(shrink, topMax);
+    final image = math.min(shrink - top, imageMax);
+    return (top: top, image: image, gap: shrink - top - image);
+  }
+
+  Widget _page(double bottom, double shrink, ScrollController controller) {
+    final parts = _split(shrink);
     return DecoratedBox(
       decoration: isCorrect
           ? const BoxDecoration(color: AppColors.yellow)
@@ -79,8 +92,11 @@ class QuizResultView extends StatelessWidget {
             Positioned.fill(
               child: LayoutBuilder(
                 builder: (context, constraints) => ConfettiBurst(
-                  origin: Offset(constraints.maxWidth / 2, 176 - shrink),
-                  decorationRect: Rect.fromLTWH(16, 60 - shrink, 357, 412),
+                  origin: Offset(
+                    constraints.maxWidth / 2,
+                    176 - parts.top - parts.image / 2,
+                  ),
+                  decorationRect: Rect.fromLTWH(16, 60 - parts.top, 357, 412),
                   decoration: Image.asset(
                     'assets/images/deco_confetti.png',
                     width: 357,
@@ -93,7 +109,7 @@ class QuizResultView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 66 - shrink,
+              top: 66 - parts.top - parts.image / 2,
               child: Center(
                 child: SvgPicture.asset(
                   'assets/icons/hippo_glow.svg',
@@ -105,7 +121,7 @@ class QuizResultView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 40 - shrink,
+              top: 40 - parts.top,
               child: Center(
                 child: Image.asset(
                   'assets/images/deco_drops.png',
@@ -118,6 +134,7 @@ class QuizResultView extends StatelessWidget {
           // 한 화면에 들어가면 스크롤 없음, 해설이 길어 넘칠 때만 화면 전체가 스크롤
           LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
+              controller: controller,
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
@@ -127,8 +144,8 @@ class QuizResultView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ...(isCorrect
-                            ? _correctHero(shrink)
-                            : _wrongHero(shrink)),
+                            ? _correctHero(parts)
+                            : _wrongHero(parts)),
                         isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
                         const SizedBox(height: 14),
                         isCorrect ? _correctExplanation() : _wrongExplanation(),
@@ -150,13 +167,13 @@ class QuizResultView extends StatelessWidget {
   }
 
   // ── 위쪽 하마 + 제목 ──
-  List<Widget> _correctHero(double shrink) => [
-    SizedBox(height: 111 - shrink),
+  List<Widget> _correctHero(({double top, double image, double gap}) s) => [
+    SizedBox(height: 111 - s.top),
     Center(
       child: Image.asset(
         'assets/images/hama_correct.png',
-        width: 116,
-        height: 130,
+        width: 116 * (130 - s.image) / 130,
+        height: 130 - s.image,
       ),
     ),
     const SizedBox(height: 10),
@@ -198,18 +215,18 @@ class QuizResultView extends StatelessWidget {
         ),
       ],
     ),
-    const SizedBox(height: 35),
+    SizedBox(height: 35 - s.gap),
   ];
 
-  List<Widget> _wrongHero(double shrink) => [
-    SizedBox(height: 121 - shrink),
+  List<Widget> _wrongHero(({double top, double image, double gap}) s) => [
+    SizedBox(height: 121 - s.top),
     Transform.translate(
       offset: const Offset(-3.5, 0),
       child: Center(
         child: Image.asset(
           'assets/images/hama_wrong.png',
-          width: 181,
-          height: 116,
+          width: 181 * (116 - s.image) / 116,
+          height: 116 - s.image,
         ),
       ),
     ),
@@ -245,7 +262,7 @@ class QuizResultView extends StatelessWidget {
         ),
       ),
     ),
-    const SizedBox(height: 20),
+    SizedBox(height: 20 - s.gap),
   ];
 
   // ── 문제 + 내 답 / 정답 카드 ──
@@ -601,4 +618,59 @@ class QuizResultView extends StatelessWidget {
       ),
     ),
   );
+}
+
+// 화면에 다 들어가는지 그려 본 뒤, 조금 넘치면 그만큼 더 줄여서 다시 그려요
+class _FitOnScreen extends StatefulWidget {
+  const _FitOnScreen({
+    required this.maxShrink,
+    required this.baseShrink,
+    required this.builder,
+  });
+
+  final double maxShrink;
+  final double Function(double height) baseShrink;
+  final Widget Function(double shrink, ScrollController controller) builder;
+
+  @override
+  State<_FitOnScreen> createState() => _FitOnScreenState();
+}
+
+class _FitOnScreenState extends State<_FitOnScreen> {
+  final _controller = ScrollController();
+  double? _height;
+  double _extra = 0; // 넘쳐서 더 줄인 높이
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _measure() {
+    if (!mounted || !_controller.hasClients) return;
+    final over = _controller.position.maxScrollExtent;
+    final base = widget.baseShrink(_height ?? 0);
+    final next = math.min(widget.maxShrink - base, _extra + over);
+    if (over > 0.5 && next > _extra + 0.5) setState(() => _extra = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 화면 높이가 바뀌면 처음부터 다시 맞춰요
+        if (_height != constraints.maxHeight) {
+          _height = constraints.maxHeight;
+          _extra = 0;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        final shrink = math.min(
+          widget.maxShrink,
+          widget.baseShrink(constraints.maxHeight) + _extra,
+        );
+        return widget.builder(shrink, _controller);
+      },
+    );
+  }
 }

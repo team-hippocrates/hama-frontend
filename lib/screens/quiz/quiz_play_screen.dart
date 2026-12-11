@@ -5,6 +5,7 @@ import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
 import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
+import '../../services/statistics_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/primary_button.dart';
@@ -59,7 +60,7 @@ Future<void> playReviews(
 
 // 문제 풀이 화면
 // 일반 퀴즈는 정답을 맞히기 전에는 나갈 수 없어요 (X, 뒤로 가기 모두 막아요)
-// 복습(reviewId 있음)은 언제든 나갈 수 있어요
+// 복습(reviewId 있음)은 풀기 전엔 나갈 수 있고, 틀리면 맞힐 때까지 못 나가요
 class QuizPlayScreen extends StatefulWidget {
   const QuizPlayScreen({
     super.key,
@@ -93,9 +94,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   QuizResult? _result;
   String? _submittedAnswer; // 결과 화면에 보여줄 "내 답"
 
+  bool _wrongOnce = false; // 한 번이라도 틀렸는지
+
   // 정답을 맞혔을 때만 나갈 수 있어요 (틀리면 같은 문제를 다시 풀어야 해요)
+  // 복습은 풀기 전엔 나갈 수 있지만, 틀렸으면 맞힐 때까지 못 나가요
   bool get _solved => _result?.isCorrect ?? false;
-  bool get _canExit => widget.isReview || _solved;
+  bool get _canExit => _solved || (widget.isReview && !_wrongOnce);
 
   // 아직 못 풀었으면 "나가기 막기" 팝업만 띄우고 그대로 있어요
   void _tryExit([bool? result]) {
@@ -137,8 +141,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
         // 서버가 오답을 기록해요 → 오답 노트 개수를 새로 받아요 (실패해도 괜찮아요)
         WrongNoteService.load().ignore();
       }
+      if (!widget.isReview) {
+        // 홈 "오늘 정답률"을 바로 새로 받아요 (실패해도 괜찮아요)
+        StatisticsService.refresh().ignore();
+      }
       if (!mounted) return;
       setState(() {
+        if (!result.isCorrect) _wrongOnce = true;
         _result = result;
         _submittedAnswer = answer;
       });

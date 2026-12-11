@@ -54,4 +54,27 @@ void main() {
       );
     }
   }
+
+  for (final correct in [true, false]) {
+    testWidgets(
+      '결과 화면 ${correct ? '정답' : '오답'}: 조금 넘치는 해설은 하마·여백을 줄여 한 화면에',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 730);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _view(correct: correct, explanation: '세종대왕이 1446년에 반포했어요. ' * 4),
+        );
+        await tester.pump(); // 그려 본 뒤 더 줄여서 다시 그려요
+        expect(tester.takeException(), isNull);
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        expect(scroll.position.maxScrollExtent, 0);
+        expect(
+          tester.getRect(find.text('나가기')).bottom,
+          lessThanOrEqualTo(730),
+        );
+      },
+    );
+  }
 }
