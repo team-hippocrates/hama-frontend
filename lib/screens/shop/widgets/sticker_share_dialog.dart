@@ -39,17 +39,12 @@ Future<void> showStickerShareDialog(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 200,
-                  height: 184,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: imageBackground,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: StickerImage(
-                    name: sticker.name,
-                    imageUrl: sticker.imageUrl,
+                // 보내지는 그림 그대로 보여 줘요 (정사각형, 바탕색 꽉 채움)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: SizedBox.square(
+                    dimension: 184,
+                    child: _preview(sticker, imageBackground),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -74,7 +69,7 @@ Future<void> showStickerShareDialog(
                 Row(
                   spacing: 8,
                   children: [
-                    // PC: 저장하기 (투명 배경 PNG 파일) / 폰: 닫기
+                    // PC: 저장하기 (PNG 파일) / 폰: 닫기
                     Expanded(
                       child: _button(
                         _copyMode ? '저장하기' : '닫기',
@@ -109,6 +104,19 @@ Future<void> showStickerShareDialog(
   );
 }
 
+// 보내기용 그림이 없으면(모르는 스티커) 보관함 카드처럼 바탕 + 그림
+Widget _preview(OwnedSticker sticker, Color background) {
+  final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
+  if (asset != null) return Image.asset(asset, fit: BoxFit.cover);
+  return ColoredBox(
+    color: background,
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: StickerImage(name: sticker.name, imageUrl: sticker.imageUrl),
+    ),
+  );
+}
+
 // PC 브라우저: 그림을 클립보드에 복사하고 팝업을 닫아요 (복사가 안 되면 공유 창 → 내려받기)
 Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
   final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
@@ -127,7 +135,7 @@ Future<void> _copy(BuildContext context, OwnedSticker sticker) async {
   );
 }
 
-// PC 브라우저: 투명 배경 그대로 PNG 파일로 내려받아요 (카카오톡 채팅창에 끌어다 놓기)
+// PC 브라우저: PNG 파일로 내려받아요 (카카오톡 채팅창에 끌어다 놓기)
 Future<void> _save(BuildContext context, OwnedSticker sticker) async {
   final asset = StickerImage.shareAssetFor(sticker.name, sticker.imageUrl);
   if (asset == null) return;

@@ -37,7 +37,7 @@ class TodayQuizCard extends StatelessWidget {
           const Positioned(
             top: 8,
             right: 34,
-            child: EquippedHama(width: 96, height: 117),
+            child: EquippedHama(width: 96, height: 117, flipDressed: true),
           ),
           // 글자 + 태그 + 버튼
           Padding(
