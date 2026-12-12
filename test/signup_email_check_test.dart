@@ -1,0 +1,86 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:smart_hama/screens/auth/signup/signup_screen.dart';
+import 'package:smart_hama/services/email_check_service.dart';
+
+void main() {
+  // 가짜 DNS: smart-hama.com 은 없는 도메인, 나머지는 메일 서버가 있어요
+  // 가짜 DB: taken@gmail.com 은 이미 가입돼 있어요
+  late List<String> asked;
+  setUp(() {
+    asked = [];
+    EmailCheckService.client = MockClient((req) async {
+      final domain = req.url.queryParameters['name']!;
+      asked.add(domain);
+      final body = domain == 'smart-hama.com'
+          ? {'Status': 3}
+          : {
+              'Status': 0,
+              'Answer': [
+                {'type': 15, 'data': '10 mx.$domain.'},
+              ],
+            };
+      return http.Response(jsonEncode(body), 200);
+    });
+    EmailCheckService.registeredChecker = (email) async =>
+        email == 'taken@gmail.com';
+  });
+
+  test('형식이 틀리면 서버에 묻지 않고 올바르지 않은 이메일', () async {
+    for (final email in ['hama', 'hama@', 'hama@gmail', 'ha ma@gmail.com']) {
+      expect(await EmailCheckService.check(email), EmailCheck.invalid);
+    }
+    expect(asked, isEmpty);
+  });
+
+  test('메일 서버가 없는 도메인은 올바르지 않은 이메일', () async {
+    expect(
+      await EmailCheckService.check('test@smart-hama.com'),
+      EmailCheck.invalid,
+    );
+  });
+
+  test('이미 가입된 이메일 / 새 이메일', () async {
+    expect(
+      await EmailCheckService.check(' Taken@Gmail.com '),
+      EmailCheck.registered,
+    );
+    expect(await EmailCheckService.check('new@naver.com'), EmailCheck.ok);
+  });
+
+  test('DNS·DB 를 못 물어보면 막지 않아요 (마지막 가입 단계에서 다시 걸러져요)', () async {
+    EmailCheckService.client = MockClient((_) async => throw Exception('끊김'));
+    EmailCheckService.registeredChecker = (_) async => null;
+    expect(await EmailCheckService.check('new@naver.com'), EmailCheck.ok);
+  });
+
+  testWidgets('가입 화면 확인 버튼: 틀린 형식·없는 도메인·이미 있는 계정·통과', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: SignupScreen()));
+
+    Future<void> check(String email) async {
+      await tester.enterText(find.byType(TextField), email);
+      await tester.tap(find.text('확인'));
+      await tester.pumpAndSettle();
+    }
+
+    await check('hama@gmail');
+    expect(find.text('올바르지 않은 이메일이에요'), findsOneWidget);
+
+    await check('test@smart-hama.com');
+    expect(find.text('올바르지 않은 이메일이에요'), findsOneWidget);
+
+    await check('taken@gmail.com');
+    expect(find.text('이미 계정이 있는 이메일이에요'), findsOneWidget);
+
+    await check('new@gmail.com');
+    expect(find.text('사용할 수 있는 이메일이에요'), findsOneWidget);
+    expect(find.text('완료'), findsOneWidget);
+  });
+}
