@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
+import '../../services/api_client.dart';
 import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
 import '../../services/review_reminder_service.dart';
@@ -22,16 +23,41 @@ Future<void> playQuizzes(
   required QuizType type,
   required QuizDifficulty difficulty,
   int? categoryId, // 고른 분야 (없으면 다음 문제도 조건 없이)
+  String from = '퀴즈 탭', // 어느 화면에서 열었는지 (서버 상태 오류를 알릴 때 같이 남겨요)
+  ScaffoldMessengerState? messenger,
 }) async {
   var quiz = firstQuiz;
   while (navigator.mounted) {
+    var stale = false;
     // 문제 풀이 화면에서 "다음 문제"를 누르면 true 가 돌아와요
     final next = await navigator.push<bool>(
       MaterialPageRoute(
-        builder: (_) => QuizPlayScreen(quiz: quiz, difficulty: difficulty),
+        builder: (_) => QuizPlayScreen(
+          quiz: quiz,
+          difficulty: difficulty,
+          from: from,
+          onStale: () => stale = true,
+        ),
       ),
     );
-    if (next != true || !navigator.mounted) break;
+    if (!navigator.mounted) break;
+    if (stale) {
+      // 서버에서 이미 끝났거나 바뀐 문제였어요 → 진행 중인 문제를 서버에서 다시 받아요
+      final staleId = quiz.id;
+      Quiz? active;
+      try {
+        active = await QuizService.fetchActive();
+      } catch (e) {
+        debugPrint('진행 중인 문제 다시 불러오기 실패: $e');
+      }
+      if (active == null || active.id == staleId || !navigator.mounted) break;
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('진행 중인 문제를 다시 불러왔어요.')),
+      );
+      quiz = active;
+      continue;
+    }
+    if (next != true) break;
     quiz = await QuizService.fetchNext(
       type,
       difficulty: categoryId == null ? null : difficulty,
@@ -68,6 +94,8 @@ class QuizPlayScreen extends StatefulWidget {
     super.key,
     required this.quiz,
     required QuizDifficulty this.difficulty,
+    this.from = '퀴즈 탭',
+    this.onStale,
   }) : reviewId = null,
        laterReviewIds = const [];
 
@@ -77,12 +105,26 @@ class QuizPlayScreen extends StatefulWidget {
     required this.quiz,
     required int this.reviewId,
     this.laterReviewIds = const [],
-  }) : difficulty = null;
+  }) : difficulty = null,
+       from = '복습',
+       onStale = null;
 
   final Quiz quiz;
   final QuizDifficulty? difficulty; // 퀴즈 화면에서 고른 난이도 (태그에 보여줘요)
   final int? reviewId;
   final List<int> laterReviewIds; // 같은 문제의 밀린 다음 차례 복습 (맞히면 같이 끝내요)
+  final String from; // 어느 화면에서 열었는지 (홈 이어서 풀기 / 퀴즈 탭 / 복습)
+  // 서버가 "이미 완료한 퀴즈" / "진행 상태가 변경" 이라고 하면 불러요 (나간 뒤 진행 문제를 다시 받아요)
+  final VoidCallback? onStale;
+
+  // 서버에서 이미 끝났거나 바뀐 문제라는 응답인지
+  static bool isStaleError(Object e) {
+    if (e is! ApiException) return false;
+    final text = e.message;
+    return text.contains('이미 완료한 퀴즈') ||
+        text.contains('진행 상태가 변경') ||
+        e.statusCode == 409;
+  }
 
   bool get isReview => reviewId != null;
 
@@ -97,11 +139,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   String? _submittedAnswer; // 결과 화면에 보여줄 "내 답"
 
   bool _wrongOnce = false; // 한 번이라도 틀렸는지
+  String? _staleMessage; // 서버에서 이미 끝났거나 바뀐 문제 (있으면 나갈 수 있어요)
+  bool get _stale => _staleMessage != null;
 
   // 정답을 맞혔을 때만 나갈 수 있어요 (틀리면 같은 문제를 다시 풀어야 해요)
   // 복습은 풀기 전엔 나갈 수 있지만, 틀렸으면 맞힐 때까지 못 나가요
   bool get _solved => _result?.isCorrect ?? false;
-  bool get _canExit => _solved || (widget.isReview && !_wrongOnce);
+  bool get _canExit => _stale || _solved || (widget.isReview && !_wrongOnce);
 
   // 아직 못 풀었으면 "나가기 막기" 팝업만 띄우고 그대로 있어요
   void _tryExit([bool? result]) {
@@ -159,6 +203,15 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      if (QuizPlayScreen.isStaleError(e)) {
+        // 재현되면 백엔드에 알려 줄 수 있게 문제 ID·화면을 남겨요
+        debugPrint(
+          '[퀴즈 상태 오류] 문제 ID ${widget.quiz.id} / 화면: ${widget.from} / 서버: $e',
+        );
+        widget.onStale?.call();
+        setState(() => _staleMessage = e.toString());
+        return;
+      }
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -304,8 +357,23 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                           ),
                         const Spacer(),
                         SizedBox(height: gap(24, 16)),
+                        // 서버에서 이미 끝났거나 바뀐 문제 → 버튼 위에 이유와 문제 ID·화면
+                        if (_staleMessage case final message?) ...[
+                          Text(
+                            '$message\n나가면 진행 중인 문제를 다시 불러와요.\n'
+                            '(문제 ID ${quiz.id} · ${widget.from})',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.noto(
+                              13,
+                              FontWeight.w500,
+                              color: AppColors.danger,
+                              lineHeight: 19,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ]
                         // 답을 고르면 버튼 위에 안내 문구가 나와요
-                        if (_selected != null) ...[
+                        else if (_selected != null) ...[
                           Text(
                             quiz.isOx
                                 ? '제출하면 바로 채점돼요'
@@ -327,8 +395,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                           const SizedBox(height: 12),
                         ],
                         PrimaryButton(
-                          text: _submitting ? '채점 중…' : '제출하기',
-                          onPressed: _selected == null || _submitting
+                          // 서버에서 이미 끝난 문제면 "나가기" (나간 뒤 진행 문제를 다시 받아요)
+                          text: _stale
+                              ? '나가기'
+                              : (_submitting ? '채점 중…' : '제출하기'),
+                          onPressed: _stale
+                              ? () => _tryExit(false)
+                              : _selected == null || _submitting
                               ? null
                               : _submit,
                           disabledBackgroundColor: AppColors.blueDisabled,
