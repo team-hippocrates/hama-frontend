@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../models/hama_item.dart';
 import '../services/equipped_hama_service.dart';
 import '../theme/app_colors.dart';
+import 'hama_backdrop.dart';
 import 'hama_layers.dart';
 
 // 하마 꾸미기 아이템 그림
@@ -248,20 +249,11 @@ class HamaPreviewScene extends StatelessWidget {
   final HamaItem? outfit; // 입어 보는 옷 (null 이면 기본 흰 티셔츠)
   final bool showOutfit; // 옷 세트 탭에선 옷 입은 하마를 보여줘요
 
-  static const _night = ['밤하늘', 'night'];
-  static const _cherry = ['벚꽃', 'cherry'];
-
-  bool _bgIs(List<String> keywords) {
-    final bg = background;
-    if (bg == null) return false;
-    final key = '${bg.name} ${bg.imageUrl.toLowerCase()}';
-    return keywords.any(key.contains);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final night = _bgIs(_night);
-    final cherry = _bgIs(_cherry);
+    final backdrop = HamaBackdrop.of(background);
+    final night = backdrop == HamaBackdrop.night;
+    final cherry = backdrop == HamaBackdrop.cherry;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -270,20 +262,8 @@ class HamaPreviewScene extends StatelessWidget {
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: night || cherry ? null : AppColors.yellow,
-              gradient: night
-                  ? const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF2B3A67), Color(0xFF5A6FA8)],
-                    )
-                  : cherry
-                  ? const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFDE7EF), Color(0xFFF8C9DA)],
-                    )
-                  : null,
+              color: backdrop.color,
+              gradient: backdrop.gradient,
             ),
           ),
         ),
@@ -297,9 +277,7 @@ class HamaPreviewScene extends StatelessWidget {
               width: 200,
               height: 200,
               decoration: BoxDecoration(
-                color: night
-                    ? const Color(0x1FFFFFFF)
-                    : (cherry ? const Color(0x8CFFFFFF) : Colors.white),
+                color: backdrop.circle,
                 shape: BoxShape.circle,
               ),
             ),
