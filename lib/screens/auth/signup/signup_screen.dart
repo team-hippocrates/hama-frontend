@@ -8,6 +8,7 @@ import '../../../theme/app_text_styles.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../main_screen.dart';
+import '../password_recovery_screen.dart';
 import 'widgets/signup_step_layout.dart';
 
 // 회원가입 단계 (피그마 순서 그대로)
@@ -179,9 +180,8 @@ class _SignupScreenState extends State<SignupScreen> {
           (_) => false,
         );
       } else {
-        // 메일 인증이 켜져 있으면 인증 후 로그인해야 해요
-        _showMessage('인증 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요.');
-        Navigator.of(context).pop();
+        // 메일 인증이 켜져 있으면 메일로 온 6자리 인증번호를 넣어야 가입이 끝나요
+        await openSignupCodeScreen(context, _email.text.trim());
       }
     } on AuthException catch (e) {
       debugPrint('회원가입 실패: ${e.message} / 코드: ${e.code} / 상태: ${e.statusCode}');
@@ -475,4 +475,29 @@ class _BirthDateFormatter extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: text.length),
     );
   }
+}
+
+// 가입 메일 인증번호 화면 (피그마 "비밀번호 찾기 - 인증번호"와 같은 모양)
+// 맞으면 그 계정으로 로그인된 채 홈으로 가요
+// 가입 마지막 단계, 그리고 인증을 안 끝낸 계정으로 로그인할 때 열어요
+Future<void> openSignupCodeScreen(BuildContext context, String email) {
+  return Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => PasswordCodeScreen.signup(
+        email: email,
+        sendEmail: AuthService.resendSignupCode,
+        verifyCode: (email, code, {username}) =>
+            AuthService.verifySignupCode(email, code),
+        onVerified: (context) async {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('이메일 인증을 마쳤어요. 환영해요!')));
+          await Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const MainScreen()),
+            (_) => false,
+          );
+        },
+      ),
+    ),
+  );
 }

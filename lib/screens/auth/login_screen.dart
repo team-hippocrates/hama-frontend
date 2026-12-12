@@ -51,12 +51,29 @@ class _LoginScreenState extends State<LoginScreen> {
       ).pushReplacement(MaterialPageRoute(builder: (_) => const MainScreen()));
     } on AuthException catch (e) {
       debugPrint('로그인 실패: ${e.message} / 코드: ${e.code} / 상태: ${e.statusCode}');
+      if (e.code == 'email_not_confirmed') {
+        // 가입하고 메일 인증을 안 끝낸 계정 → 인증번호를 다시 보내고 입력 화면으로
+        await _confirmEmail(email);
+        return;
+      }
       _showMessage('이메일 또는 비밀번호가 맞지 않아요.');
     } catch (_) {
       _showMessage('로그인 중 문제가 생겼어요. 인터넷 연결을 확인해 주세요.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _confirmEmail(String email) async {
+    try {
+      await AuthService.resendSignupCode(email);
+    } on AuthException catch (e) {
+      debugPrint('가입 인증번호 다시 보내기 실패: ${e.message}');
+      // 너무 자주 보냈으면 이미 받은 인증번호로 넣을 수 있게 화면은 열어요
+    }
+    if (!mounted) return;
+    _showMessage('이메일 인증을 아직 마치지 않았어요. 메일로 받은 인증번호를 넣어 주세요.');
+    await openSignupCodeScreen(context, email);
   }
 
   void _showMessage(String message) {
