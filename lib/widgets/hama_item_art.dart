@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../models/hama_item.dart';
+import '../services/equipped_hama_service.dart';
 import '../theme/app_colors.dart';
+import 'hama_layers.dart';
 
 // 하마 꾸미기 아이템 그림
 // 서버 image_url 은 아직 임시 주소라서, 아이템 이름을 보고 레포 assets 그림을 찾아 써요
@@ -232,12 +234,15 @@ class HamaItemThumb extends StatelessWidget {
 class HamaPreviewScene extends StatelessWidget {
   const HamaPreviewScene({
     super.key,
+    this.look,
     this.wearing,
     this.background,
     this.outfit,
     this.showOutfit = false,
   });
 
+  // 입어 보는 전체 모습 (옷 + 장신구). 장신구를 겹쳐야 하면 홈·마이페이지와 같은 그림으로 보여줘요
+  final HamaLook? look;
   final HamaItem? wearing; // 하마 그림에 보여줄 아이템 (모자·안경·목 장식 중 하나)
   final HamaItem? background; // null 이면 기본 노랑 배경
   final HamaItem? outfit; // 입어 보는 옷 (null 이면 기본 흰 티셔츠)
@@ -332,8 +337,18 @@ class HamaPreviewScene extends StatelessWidget {
   }
 
   Widget _hama() {
+    // 옷 위에 장신구를 겹친 모습 (홈·마이페이지와 같은 그림)
+    final l = this.look;
+    if (l != null && l.layers.isNotEmpty) {
+      return _place(
+        top: showOutfit ? 14 : 24,
+        size: showOutfit ? const Size(150, 190) : const Size(170, 222),
+        child: LayeredHama(base: l.image, layers: l.layers),
+      );
+    }
     // 옷 세트 탭 (1293:2441 ~ 4723): 옷 입은 하마 128x173, 위에서 33 (object-cover)
-    if (showOutfit) {
+    // 모자·안경·목 장식 탭에서도 장신구 없이 옷만 입었으면 옷 입은 하마
+    if (showOutfit || (wearing == null && outfit != null)) {
       final item = outfit;
       final look =
           (item == null ? null : HamaItemLook.of(item)) ??
