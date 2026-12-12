@@ -33,8 +33,9 @@ class EmailCheckService {
       domainAcceptsMail(domain),
       registeredChecker(value),
     ]);
-    if (results[0] == false) return EmailCheck.badDomain;
+    // 이미 있는 계정이 먼저예요 (예전에 없는 도메인으로 만든 계정도 "이미 있다"고 알려요)
     if (results[1] == true) return EmailCheck.registered;
+    if (results[0] == false) return EmailCheck.badDomain;
     if (results[1] == null) return EmailCheck.unverified;
     return EmailCheck.ok;
   }

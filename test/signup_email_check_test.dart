@@ -28,7 +28,7 @@ void main() {
       return http.Response(jsonEncode(body), 200);
     });
     EmailCheckService.registeredChecker = (email) async =>
-        email == 'taken@gmail.com';
+        email == 'taken@gmail.com' || email == 'demo@smart-hama.com';
   });
 
   test('형식이 틀리면 서버에 묻지 않고 올바르지 않은 이메일', () async {
@@ -141,5 +141,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('사용할 수 있는 이메일이에요'), findsNothing);
     expect(find.text('올바른 이메일 형식이에요'), findsOneWidget);
+  });
+
+  test('없는 도메인이어도 이미 있는 계정이면 "이미 계정이 있다"가 먼저예요', () async {
+    expect(
+      await EmailCheckService.check('demo@smart-hama.com'),
+      EmailCheck.registered,
+    );
   });
 }
