@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../services/auth_service.dart';
+import '../../services/email_check_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
@@ -34,6 +35,7 @@ final _subtitleStyle = AppTextStyles.noto(
 String passwordResetErrorMessage(Object e) {
   if (e is AuthException) {
     final code = e.code ?? '';
+    if (isMailSendFailure(e)) return mailSendFailedMessage;
     if (e.statusCode == '429' || code.contains('rate_limit')) {
       return '메일을 너무 자주 요청했어요. 잠시(최대 1시간) 후 다시 시도해 주세요.';
     }

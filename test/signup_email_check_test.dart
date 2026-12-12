@@ -149,4 +149,17 @@ void main() {
       EmailCheck.registered,
     );
   });
+
+  test('메일 서버가 인증 메일을 못 보내면 따로 알아봐요', () {
+    const e = AuthException(
+      '{"code":"unexpected_failure","message":"Error sending confirmation email"}',
+      statusCode: '500',
+    );
+    expect(isMailSendFailure(e), isTrue);
+    expect(classifySignupRejection(e), isNull);
+    expect(
+      isMailSendFailure(const AuthException('Password should be longer')),
+      isFalse,
+    );
+  });
 }

@@ -156,6 +156,12 @@ test/                위젯·서비스 테스트
 - Authentication → Providers → Email: **Email OTP Expiration 300초**(앱 타이머 5분), **Email OTP Length 6**
 - 실제 사용자에게 메일을 보내려면 Custom SMTP 설정을 확인합니다 (기본 메일 서버는 보낼 수 있는 양이 적습니다).
 
+## 트러블 슈팅
+
+만들면서 생긴 문제와 원인, 해결 방법은 [docs/troubleshooting](docs/troubleshooting/README.md)에 모아 두었어요.
+
+- [회원가입·비밀번호 찾기에서 인증 메일을 못 보냄 (2026-12-13)](docs/troubleshooting/2026-12-13-email-send-failure.md)
+
 ## 브랜치·배포
 
 - 작업 순서: GitHub 이슈 만들기 → `feature/...` 브랜치 → `dev`로 PR (본문에 `close #이슈번호`)
