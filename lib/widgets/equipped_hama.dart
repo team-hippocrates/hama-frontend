@@ -17,7 +17,7 @@ class EquippedHama extends StatelessWidget {
   final double? width;
   final double? height;
 
-  // 꾸민 하마만 좌우 반전 (홈 카드: 사용자 요청, 기본 하마는 피그마 그대로)
+  // 꾸민 하마만 좌우 반전 (홈·마이페이지 카드: 사용자 요청, 기본 하마는 피그마 그대로)
   final bool flipDressed;
 
   @override

@@ -41,7 +41,11 @@ class ProfileCard extends StatelessWidget {
           Positioned(
             top: 22,
             left: 236,
-            child: const EquippedHama(width: 112, height: 136),
+            child: const EquippedHama(
+              width: 112,
+              height: 136,
+              flipDressed: true,
+            ),
           ),
           Positioned(
             top: 24,
