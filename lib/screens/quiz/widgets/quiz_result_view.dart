@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/confetti_burst.dart';
+import '../../../widgets/fit_on_screen.dart';
 
 // 문제를 제출한 뒤 보여주는 결과 화면 (피그마 "정답이에요!" / "땡! 아쉬워요")
 // 화면 위치 숫자는 피그마 390x844 프레임 기준이에요 (위쪽 상태바 영역 포함)
@@ -45,7 +46,7 @@ class QuizResultView extends StatelessWidget {
     // 피그마(844 높이)보다 화면이 낮으면 위쪽 여백부터 줄이고,
     // 그래도 조금 넘치면 하마 그림·아래 여백까지 줄여 한 화면에 다 보이게 해요
     // (해설이 아주 길어 다 줄여도 넘칠 때만 화면 전체가 스크롤)
-    return _FitOnScreen(
+    return FitOnScreen(
       maxShrink: isCorrect ? _correctMaxShrink : _wrongMaxShrink,
       baseShrink: (height) =>
           math.min(math.max(0.0, 844 - height), isCorrect ? 87.0 : 97.0),
@@ -618,59 +619,4 @@ class QuizResultView extends StatelessWidget {
       ),
     ),
   );
-}
-
-// 화면에 다 들어가는지 그려 본 뒤, 조금 넘치면 그만큼 더 줄여서 다시 그려요
-class _FitOnScreen extends StatefulWidget {
-  const _FitOnScreen({
-    required this.maxShrink,
-    required this.baseShrink,
-    required this.builder,
-  });
-
-  final double maxShrink;
-  final double Function(double height) baseShrink;
-  final Widget Function(double shrink, ScrollController controller) builder;
-
-  @override
-  State<_FitOnScreen> createState() => _FitOnScreenState();
-}
-
-class _FitOnScreenState extends State<_FitOnScreen> {
-  final _controller = ScrollController();
-  double? _height;
-  double _extra = 0; // 넘쳐서 더 줄인 높이
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _measure() {
-    if (!mounted || !_controller.hasClients) return;
-    final over = _controller.position.maxScrollExtent;
-    final base = widget.baseShrink(_height ?? 0);
-    final next = math.min(widget.maxShrink - base, _extra + over);
-    if (over > 0.5 && next > _extra + 0.5) setState(() => _extra = next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 화면 높이가 바뀌면 처음부터 다시 맞춰요
-        if (_height != constraints.maxHeight) {
-          _height = constraints.maxHeight;
-          _extra = 0;
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-        final shrink = math.min(
-          widget.maxShrink,
-          widget.baseShrink(constraints.maxHeight) + _extra,
-        );
-        return widget.builder(shrink, _controller);
-      },
-    );
-  }
 }

@@ -1,0 +1,16 @@
+# 앱 아이콘 만들기: dart run flutter_launcher_icons
+# 원본: 피그마 Page 1 > Section 2 > Frame 1948754995 (1362:3167)
+flutter_launcher_icons:
+  image_path: "assets/app_icon/app_icon.png"
+  android: "launcher_icon"
+  min_sdk_android: 21
+  adaptive_icon_background: "#FFFDA4"
+  adaptive_icon_foreground: "assets/app_icon/app_icon.png"
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#FFFDA4"
+  web:
+    generate: true
+    image_path: "assets/app_icon/app_icon.png"
+    background_color: "#FFFDA4"
+    theme_color: "#FFFDA4"

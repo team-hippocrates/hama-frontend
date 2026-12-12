@@ -8,6 +8,7 @@ import '../../services/user_service.dart';
 import '../../services/wrong_note_service.dart';
 import '../../widgets/confirm_dialog.dart';
 import 'login_screen.dart';
+import '../../services/equipped_hama_service.dart';
 
 // 로그아웃하고 저장해 둔 사용자 정보를 지운 뒤 로그인 화면으로 (마이페이지 설정·프로필 수정에서 같이 써요)
 Future<void> logoutAndGoToLogin(BuildContext context) async {
@@ -15,6 +16,7 @@ Future<void> logoutAndGoToLogin(BuildContext context) async {
   UserService.clear();
   AttendanceService.clear();
   ReviewService.clear();
+  EquippedHamaService.clear();
   ReviewReminderService.clear().ignore();
   WrongNoteService.clear();
   StatisticsService.clear();
@@ -77,6 +79,7 @@ Future<void> goToLoginAfterPasswordChange(BuildContext context) async {
   UserService.clear();
   AttendanceService.clear();
   ReviewService.clear();
+  EquippedHamaService.clear();
   ReviewReminderService.clear().ignore();
   WrongNoteService.clear();
   StatisticsService.clear();

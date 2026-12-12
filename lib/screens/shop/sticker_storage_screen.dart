@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/sub_page_header.dart';
 import 'widgets/owned_sticker_card.dart';
+import 'widgets/sticker_share_dialog.dart';
 
 enum _Sort { recent, count, name }
 
@@ -356,10 +357,10 @@ class _StickerStorageScreenState extends State<StickerStorageScreen> {
               for (var col = 0; col < 2; col++)
                 Expanded(
                   child: row + col < sorted.length
-                      ? OwnedStickerCard(
-                          sticker: sorted[row + col],
+                      ? _card(
+                          sorted[row + col],
                           // 피그마처럼 노랑·하늘이 체크무늬로 번갈아요
-                          imageBackground: (row ~/ 2 + col).isEven
+                          (row ~/ 2 + col).isEven
                               ? AppColors.yellow
                               : AppColors.blueLight,
                         )
@@ -368,6 +369,22 @@ class _StickerStorageScreenState extends State<StickerStorageScreen> {
             ],
           ),
       ],
+    );
+  }
+
+  // 누르면 크게 보기 + 보내기 (카카오톡 등, 사진에 저장)
+  Widget _card(OwnedSticker sticker, Color background) {
+    return Semantics(
+      button: true,
+      label: '${sticker.name} 보내기',
+      child: GestureDetector(
+        onTap: () => showStickerShareDialog(
+          context,
+          sticker: sticker,
+          imageBackground: background,
+        ),
+        child: OwnedStickerCard(sticker: sticker, imageBackground: background),
+      ),
     );
   }
 }

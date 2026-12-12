@@ -8,6 +8,7 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/hama_item_art.dart';
 import '../main_screen.dart';
 import 'widgets/purchase_dialog.dart';
+import '../../services/equipped_hama_service.dart';
 
 // 샵 "하마 꾸미기" 탭 (피그마 "똑똑 SHOP - 하마 꾸미기" 954:2328 외)
 // 아이템을 눌러 공짜로 입어 보고, 안 가진 건 사고, 가진 건 입히거나 벗겨요
@@ -60,6 +61,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
         _trying = {...equipped};
         _focus = null;
       });
+      EquippedHamaService.update(items, equipped);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
@@ -182,6 +184,8 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
       await ShopService.equip(item.slot, item.id);
       if (!mounted) return;
       setState(() => _equipped[item.slot] = item.id);
+      // 홈·마이페이지 하마도 방금 산 아이템을 입은 모습으로
+      EquippedHamaService.update(_items ?? const [], _equipped);
       _showSnack(result.message);
     } catch (e) {
       if (mounted) _showSnack(e.toString());
@@ -192,9 +196,10 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
 
   Future<void> _saveChanges() async {
     if (_busy) return;
+    final changes = _changes;
     setState(() => _busy = true);
     try {
-      for (final MapEntry(key: slot, value: itemId) in _changes.entries) {
+      for (final MapEntry(key: slot, value: itemId) in changes.entries) {
         if (itemId == null) {
           await ShopService.unequip(slot);
           _equipped.remove(slot);
@@ -208,6 +213,7 @@ class _HamaCustomizeViewState extends State<HamaCustomizeView> {
         _focus = null;
         _focusSlot = null;
       });
+      EquippedHamaService.update(_items ?? const [], _equipped);
       _showSnack('하마에게 입혔어요!');
     } catch (e) {
       if (mounted) _showSnack(e.toString());

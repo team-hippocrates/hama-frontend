@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/primary_button.dart';
+import '../../../widgets/equipped_hama.dart';
 
 class TodayQuizCard extends StatelessWidget {
   const TodayQuizCard({super.key, required this.onContinue});
@@ -32,16 +33,11 @@ class TodayQuizCard extends StatelessWidget {
               ),
             ),
           ),
-          // TODO(이미지): 하마 이미지로 교체
-          Positioned(
+          // 꾸미기에서 입힌 하마 (안 입었으면 기본 하마)
+          const Positioned(
             top: 8,
             right: 34,
-            child: Image.asset(
-              'assets/images/hama_mypage.png',
-              width: 96,
-              height: 117,
-              fit: BoxFit.contain,
-            ),
+            child: EquippedHama(width: 96, height: 117),
           ),
           // 글자 + 태그 + 버튼
           Padding(
