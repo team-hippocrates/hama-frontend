@@ -28,7 +28,7 @@ void main() {
       return http.Response(jsonEncode(body), 200);
     });
     EmailCheckService.registeredChecker = (email) async =>
-        email == 'taken@gmail.com';
+        email == 'taken@gmail.com' || email == 'demo@smart-hama.com';
   });
 
   test('형식이 틀리면 서버에 묻지 않고 올바르지 않은 이메일', () async {
@@ -56,7 +56,10 @@ void main() {
   test('DNS·DB 를 못 물어보면 막지 않아요 (마지막 가입 단계에서 다시 걸러져요)', () async {
     EmailCheckService.client = MockClient((_) async => throw Exception('끊김'));
     EmailCheckService.registeredChecker = (_) async => null;
-    expect(await EmailCheckService.check('new@naver.com'), EmailCheck.ok);
+    expect(
+      await EmailCheckService.check('new@naver.com'),
+      EmailCheck.unverified,
+    );
   });
 
   testWidgets('가입 화면 확인 버튼: 틀린 형식·없는 도메인·이미 있는 계정·통과', (tester) async {
@@ -124,6 +127,26 @@ void main() {
         const AuthException('Password should be longer', code: 'weak_password'),
       ),
       isNull,
+    );
+  });
+
+  testWidgets('이미 있는 계정인지 확인 못 하면 "사용할 수 있는" 대신 형식만 맞다고 해요', (tester) async {
+    EmailCheckService.registeredChecker = (_) async => null;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: SignupScreen()));
+    await tester.enterText(find.byType(TextField), 'someone@gmail.com');
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(find.text('사용할 수 있는 이메일이에요'), findsNothing);
+    expect(find.text('올바른 이메일 형식이에요'), findsOneWidget);
+  });
+
+  test('없는 도메인이어도 이미 있는 계정이면 "이미 계정이 있다"가 먼저예요', () async {
+    expect(
+      await EmailCheckService.check('demo@smart-hama.com'),
+      EmailCheck.registered,
     );
   });
 }
