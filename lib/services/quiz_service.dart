@@ -75,18 +75,36 @@ class QuizService {
   static Future<List<DueReview>> fetchDueReviews() async {
     final json = await ApiClient.get('/api/v1/reviews/due');
     final list = json['reviews'] as List? ?? const [];
-    return [
+    return DueReview.mergeSameQuiz([
       for (final item in list) DueReview.fromJson(item as Map<String, dynamic>),
-    ];
+    ]);
   }
 
   // 복습 답 제출 (POST /api/v1/reviews/{id}/submit)
-  static Future<QuizResult> submitReview(int reviewId, String answer) async {
+  // 맞히면 같은 문제의 밀린 다음 차례 복습(laterReviewIds)도 같은 답으로 끝내요 (실패해도 괜찮아요)
+  static Future<QuizResult> submitReview(
+    int reviewId,
+    String answer, {
+    List<int> laterReviewIds = const [],
+  }) async {
     final json = await ApiClient.post(
       '/api/v1/reviews/$reviewId/submit',
       body: {'answer': answer},
     );
-    return QuizResult.fromJson(json);
+    final result = QuizResult.fromJson(json);
+    if (result.isCorrect) {
+      for (final id in laterReviewIds) {
+        try {
+          await ApiClient.post(
+            '/api/v1/reviews/$id/submit',
+            body: {'answer': answer},
+          );
+        } on ApiException {
+          // 첫 복습에서 일정이 초기화됐으면 없을 수 있어요
+        }
+      }
+    }
+    return result;
   }
 
   // 답 제출 (POST /api/v1/quizzes/{id}/submit)

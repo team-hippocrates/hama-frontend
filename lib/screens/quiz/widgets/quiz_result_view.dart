@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/confetti_burst.dart';
+import '../../../widgets/fit_on_screen.dart';
 
 // 문제를 제출한 뒤 보여주는 결과 화면 (피그마 "정답이에요!" / "땡! 아쉬워요")
 // 화면 위치 숫자는 피그마 390x844 프레임 기준이에요 (위쪽 상태바 영역 포함)
@@ -41,6 +43,32 @@ class QuizResultView extends StatelessWidget {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
     final bottom = math.max(isCorrect ? 40.0 : 36.0, bottomSafe + 8);
 
+    // 피그마(844 높이)보다 화면이 낮으면 위쪽 여백부터 줄이고,
+    // 그래도 조금 넘치면 하마 그림·아래 여백까지 줄여 한 화면에 다 보이게 해요
+    // (해설이 아주 길어 다 줄여도 넘칠 때만 화면 전체가 스크롤)
+    return FitOnScreen(
+      maxShrink: isCorrect ? _correctMaxShrink : _wrongMaxShrink,
+      baseShrink: (height) =>
+          math.min(math.max(0.0, 844 - height), isCorrect ? 87.0 : 97.0),
+      builder: (shrink, controller) => _page(bottom, shrink, controller),
+    );
+  }
+
+  // 줄일 수 있는 높이: 위 여백 → 하마 그림 → 하마 아래 여백 순서
+  static const _correctMaxShrink = 87.0 + 46 + 21;
+  static const _wrongMaxShrink = 97.0 + 40 + 10;
+
+  // 줄일 높이를 위 여백 / 하마 그림 / 하마 아래 여백으로 나눠요
+  ({double top, double image, double gap}) _split(double shrink) {
+    final topMax = isCorrect ? 87.0 : 97.0;
+    final imageMax = isCorrect ? 46.0 : 40.0;
+    final top = math.min(shrink, topMax);
+    final image = math.min(shrink - top, imageMax);
+    return (top: top, image: image, gap: shrink - top - image);
+  }
+
+  Widget _page(double bottom, double shrink, ScrollController controller) {
+    final parts = _split(shrink);
     return DecoratedBox(
       decoration: isCorrect
           ? const BoxDecoration(color: AppColors.yellow)
@@ -58,22 +86,31 @@ class QuizResultView extends StatelessWidget {
             ),
       child: Stack(
         children: [
-          // 배경 장식
+          // 배경 장식 (하마와 같이 위로 올라가요)
+          // 폭죽: 피그마 그림(왼쪽 16, 위 60, 357x412)이 톡 튀어나오고
+          // 하마(위 111, 높이 130) 가운데에서 색종이가 터져요
           if (isCorrect)
-            Positioned(
-              left: 16,
-              top: 60,
-              child: Image.asset(
-                'assets/images/deco_confetti.png',
-                width: 357,
-                height: 412,
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, constraints) => ConfettiBurst(
+                  origin: Offset(
+                    constraints.maxWidth / 2,
+                    176 - parts.top - parts.image / 2,
+                  ),
+                  decorationRect: Rect.fromLTWH(16, 60 - parts.top, 357, 412),
+                  decoration: Image.asset(
+                    'assets/images/deco_confetti.png',
+                    width: 357,
+                    height: 412,
+                  ),
+                ),
               ),
             )
           else ...[
             Positioned(
               left: 0,
               right: 0,
-              top: 66,
+              top: 66 - parts.top - parts.image / 2,
               child: Center(
                 child: SvgPicture.asset(
                   'assets/icons/hippo_glow.svg',
@@ -85,7 +122,7 @@ class QuizResultView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              top: 40,
+              top: 40 - parts.top,
               child: Center(
                 child: Image.asset(
                   'assets/images/deco_drops.png',
@@ -95,8 +132,10 @@ class QuizResultView extends StatelessWidget {
               ),
             ),
           ],
+          // 한 화면에 들어가면 스크롤 없음, 해설이 길어 넘칠 때만 화면 전체가 스크롤
           LayoutBuilder(
             builder: (context, constraints) => SingleChildScrollView(
+              controller: controller,
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
@@ -105,7 +144,9 @@ class QuizResultView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ...(isCorrect ? _correctHero() : _wrongHero()),
+                        ...(isCorrect
+                            ? _correctHero(parts)
+                            : _wrongHero(parts)),
                         isCorrect ? _correctAnswerCard() : _wrongAnswerCard(),
                         const SizedBox(height: 14),
                         isCorrect ? _correctExplanation() : _wrongExplanation(),
@@ -127,13 +168,13 @@ class QuizResultView extends StatelessWidget {
   }
 
   // ── 위쪽 하마 + 제목 ──
-  List<Widget> _correctHero() => [
-    const SizedBox(height: 111),
+  List<Widget> _correctHero(({double top, double image, double gap}) s) => [
+    SizedBox(height: 111 - s.top),
     Center(
       child: Image.asset(
         'assets/images/hama_correct.png',
-        width: 116,
-        height: 130,
+        width: 116 * (130 - s.image) / 130,
+        height: 130 - s.image,
       ),
     ),
     const SizedBox(height: 10),
@@ -175,18 +216,18 @@ class QuizResultView extends StatelessWidget {
         ),
       ],
     ),
-    const SizedBox(height: 35),
+    SizedBox(height: 35 - s.gap),
   ];
 
-  List<Widget> _wrongHero() => [
-    const SizedBox(height: 121),
+  List<Widget> _wrongHero(({double top, double image, double gap}) s) => [
+    SizedBox(height: 121 - s.top),
     Transform.translate(
       offset: const Offset(-3.5, 0),
       child: Center(
         child: Image.asset(
           'assets/images/hama_wrong.png',
-          width: 181,
-          height: 116,
+          width: 181 * (116 - s.image) / 116,
+          height: 116 - s.image,
         ),
       ),
     ),
@@ -222,7 +263,7 @@ class QuizResultView extends StatelessWidget {
         ),
       ),
     ),
-    const SizedBox(height: 20),
+    SizedBox(height: 20 - s.gap),
   ];
 
   // ── 문제 + 내 답 / 정답 카드 ──
@@ -404,6 +445,7 @@ class QuizResultView extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 19, 16, 15),
     decoration: _card(),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 15,
       children: [
@@ -416,9 +458,9 @@ class QuizResultView extends StatelessWidget {
             color: AppColors.textPrimary,
           ),
         ),
-        Text(
+        _explanationText(
           explanation ?? '',
-          style: AppTextStyles.noto(
+          AppTextStyles.noto(
             15,
             FontWeight.w500,
             color: AppColors.textCalendar,
@@ -433,6 +475,7 @@ class QuizResultView extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(19, 18, 19, 19),
     decoration: _card(shadow: true),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 10,
       children: [
@@ -447,9 +490,9 @@ class QuizResultView extends StatelessWidget {
             style: AppTextStyles.noto(13, FontWeight.w700, lineHeight: 18),
           ),
         ),
-        Text(
+        _explanationText(
           explanation ?? '',
-          style: AppTextStyles.noto(
+          AppTextStyles.noto(
             14,
             FontWeight.w500,
             color: AppColors.textCalendar,
@@ -459,6 +502,9 @@ class QuizResultView extends StatelessWidget {
       ],
     ),
   );
+
+  Widget _explanationText(String text, TextStyle style) =>
+      Text(text, style: style);
 
   // ── 버튼 위 파란 안내줄 ──
   Widget _notice() => Container(

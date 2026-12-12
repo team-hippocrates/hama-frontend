@@ -25,14 +25,47 @@ class ApiClient {
   // Render 무료 서버는 처음 깨어날 때 오래 걸려서 넉넉하게
   static const _timeout = Duration(seconds: 60);
 
-  static Map<String, String> get _headers {
-    final token = Supabase.instance.client.auth.currentSession?.accessToken;
-    return {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
-    };
+  // 서버 요청에 쓰는 http 클라이언트 (테스트에서 바꿔 끼울 수 있어요)
+  static http.Client client = http.Client();
+
+  // 조회를 다시 시도하기 전에 잠깐 기다리는 시간 (테스트에서 줄여요)
+  static Duration retryDelay = const Duration(milliseconds: 700);
+
+  // 지금 로그인 토큰 / 토큰 새로 받기 (테스트에서 바꿔 끼울 수 있어요)
+  static Future<String?> Function() tokenProvider = _supabaseToken;
+  static Future<String?> Function() tokenRefresher = _supabaseRefresh;
+
+  // 새로 고침 직후엔 저장된 토큰이 이미 만료돼 있을 수 있어요 → 먼저 갱신하고 보내요
+  static Future<String?> _supabaseToken() async {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) return null;
+    if (session.isExpired) return _refreshToken();
+    return session.accessToken;
   }
+
+  static Future<String?> _supabaseRefresh() async {
+    try {
+      final res = await Supabase.instance.client.auth.refreshSession();
+      return res.session?.accessToken;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // 여러 요청이 동시에 갱신을 부탁해도 갱신은 한 번만 해요
+  static Future<String?>? _refreshing;
+  // 갱신이 멈춰 버리면(Supabase 가 응답을 안 주면) 기다리다 화면이 "-" 로 멈춰요 → 오래 걸리면 포기
+  static Duration refreshTimeout = const Duration(seconds: 10);
+  static Future<String?> _refreshToken() => _refreshing ??= tokenRefresher()
+      .then<String?>((token) => token) // Future<String> 이 와도 null 을 돌려줄 수 있게
+      .timeout(refreshTimeout, onTimeout: () => null)
+      .whenComplete(() => _refreshing = null);
+
+  static Map<String, String> _headers(String? token) => {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
 
   static Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$_baseUrl$path').replace(queryParameters: query);
@@ -41,40 +74,62 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
   }) async {
-    final res = await _send(
-      () => http.get(_uri(path, query), headers: _headers),
-    );
+    // 조회는 서버가 잠깐 실패하면(5xx·연결 오류) 한 번 더 시도해요
+    // (로그인 직후 여러 요청이 한꺼번에 갈 때 가끔 실패해요)
+    http.Response? first;
+    try {
+      first = await _send((h) => client.get(_uri(path, query), headers: h));
+    } on ApiException {
+      // 연결 오류 → 아래에서 다시 시도
+    }
+    if (first != null && first.statusCode < 500) return _decode(first);
+    await Future<void>.delayed(retryDelay);
+    final res = await _send((h) => client.get(_uri(path, query), headers: h));
     return _decode(res);
   }
 
   static Future<Map<String, dynamic>> post(String path, {Object? body}) async {
     final res = await _send(
-      () => http.post(_uri(path), headers: _headers, body: jsonEncode(body)),
+      (h) => client.post(_uri(path), headers: h, body: jsonEncode(body)),
+    );
+    return _decode(res);
+  }
+
+  static Future<Map<String, dynamic>> patch(String path, {Object? body}) async {
+    final res = await _send(
+      (h) => client.patch(_uri(path), headers: h, body: jsonEncode(body)),
     );
     return _decode(res);
   }
 
   static Future<Map<String, dynamic>> put(String path, {Object? body}) async {
     final res = await _send(
-      () => http.put(_uri(path), headers: _headers, body: jsonEncode(body)),
+      (h) => client.put(_uri(path), headers: h, body: jsonEncode(body)),
     );
     return _decode(res);
   }
 
   // 응답 본문이 없는 삭제 (204) 도 성공으로 봐요
   static Future<void> delete(String path) async {
-    final res = await _send(() => http.delete(_uri(path), headers: _headers));
+    final res = await _send((h) => client.delete(_uri(path), headers: h));
     if (res.statusCode == 204 || res.bodyBytes.isEmpty) {
       if (res.statusCode >= 200 && res.statusCode < 300) return;
     }
     _decode(res);
   }
 
+  // 401 이 오면 토큰을 한 번 새로 받고 같은 요청을 한 번만 다시 보내요
   static Future<http.Response> _send(
-    Future<http.Response> Function() request,
+    Future<http.Response> Function(Map<String, String> headers) request,
   ) async {
     try {
-      return await request().timeout(_timeout);
+      final token = await tokenProvider();
+      final res = await request(_headers(token)).timeout(_timeout);
+      if (res.statusCode != 401 || token == null) return res;
+
+      final fresh = await _refreshToken();
+      if (fresh == null || fresh == token) return res;
+      return await request(_headers(fresh)).timeout(_timeout);
     } on ApiException {
       rethrow;
     } catch (_) {

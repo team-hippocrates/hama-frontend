@@ -3,17 +3,18 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/auth_service.dart';
 import '../../services/attendance_service.dart';
 import '../../services/review_service.dart';
+import '../../services/statistics_service.dart';
 import '../../services/user_service.dart';
 import '../../services/wrong_note_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../attendance/attendance_screen.dart';
-import '../auth/logout.dart';
 import '../main_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../shop/sticker_storage_screen.dart';
 import 'notification_settings_screen.dart';
 import 'profile_edit_screen.dart';
+import 'settings_screen.dart';
 import 'wrong_note_screen.dart';
 import 'widgets/mypage_menu.dart';
 import 'widgets/mypage_stat_card.dart';
@@ -22,39 +23,11 @@ import 'widgets/profile_card.dart';
 class MyPageScreen extends StatelessWidget {
   const MyPageScreen({super.key});
 
-  // TODO(백엔드): 통계 API 연결 후 실제 값으로 교체 (닉네임·코인·출석·복습은 서버 값이에요)
-  static const _accuracy = 86;
-  static const _solvedCount = 42;
-  static const _solvedThisWeek = 12;
-
+  // 설정 화면 (피그마 "마이페이지 - 설정" 1186:2403)
   void _openSettings(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: ListTile(
-            leading: const Icon(Icons.logout, color: AppColors.danger),
-            title: Text(
-              '로그아웃',
-              style: AppTextStyles.noto(
-                15,
-                FontWeight.w700,
-                color: AppColors.danger,
-              ),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              logoutAndGoToLogin(context);
-            },
-          ),
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
   }
 
   // 복습 일정: 밀린 것부터 차례로 복습 (홈 복습 카드와 같아요)
@@ -140,14 +113,18 @@ class MyPageScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            ValueListenableBuilder(
-              valueListenable: UserService.profile,
-              builder: (context, profile, _) => ProfileCard(
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                UserService.profile,
+                AttendanceService.status,
+                StatisticsService.stats,
+              ]),
+              builder: (context, _) => ProfileCard(
                 handle: handle,
-                nickname: profile?.displayName ?? '하마',
+                nickname: UserService.profile.value?.displayName ?? '하마',
                 chips: [
                   '#${AttendanceService.status.value?.streakDays ?? 0}일 연속 출석',
-                  '#정답률 $_accuracy%',
+                  '#정답률 ${StatisticsService.stats.value?.total.accuracy ?? 0}%',
                 ],
                 onEditProfile: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ProfileEditScreen()),
@@ -158,11 +135,16 @@ class MyPageScreen extends StatelessWidget {
             Row(
               spacing: 8,
               children: [
-                const Expanded(
-                  child: MyPageStatCard(
-                    label: '푼 문제',
-                    value: '$_solvedCount개',
-                    caption: '이번 주 +$_solvedThisWeek',
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: StatisticsService.stats,
+                    builder: (context, stats, _) => MyPageStatCard(
+                      label: '푼 문제',
+                      value: stats == null
+                          ? '-'
+                          : '${stats.total.solvedQuizCount}개',
+                      caption: '이번 주 +${stats?.thisWeek.solvedQuizCount ?? 0}',
+                    ),
                   ),
                 ),
                 Expanded(

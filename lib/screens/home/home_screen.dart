@@ -4,8 +4,10 @@ import '../../models/quiz.dart';
 import '../../models/review_item.dart';
 import '../../services/review_service.dart';
 import '../main_screen.dart';
+import '../mypage/wrong_note_screen.dart';
 import '../quiz/quiz_play_screen.dart';
 import '../../services/attendance_service.dart';
+import '../../services/statistics_service.dart';
 import '../../services/user_service.dart';
 import 'widgets/home_header.dart';
 import 'widgets/review_card.dart';
@@ -15,11 +17,6 @@ import 'widgets/today_quiz_card.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // TODO(백엔드): 정답률 API가 없어서 아직 가짜 값이에요
-  static const _accuracy = 86;
-  static const _todaySolved = 7;
-  static const _todayCorrect = 6;
-
   Future<void> _startReviews(
     BuildContext context,
     List<DueReview> reviews,
@@ -27,7 +24,11 @@ class HomeScreen extends StatelessWidget {
     await playReviews(Navigator.of(context), reviews);
     // 복습을 맞히면 목록이 줄고 코인이 늘어서 다시 받아와요
     try {
-      await Future.wait([ReviewService.refresh(), UserService.refresh()]);
+      await Future.wait([
+        ReviewService.refresh(),
+        UserService.refresh(),
+        StatisticsService.refresh(),
+      ]);
     } catch (_) {}
   }
 
@@ -97,11 +98,23 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
-                  child: StatCard(
-                    label: '오늘 정답률',
-                    value: '$_accuracy%',
-                    caption: '$_todaySolved문제 중 $_todayCorrect문제 정답',
+                // 오늘 정답률 (재도전 포함 제출 기준, 서버 통계)
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: StatisticsService.stats,
+                    builder: (context, stats, _) {
+                      final today = stats?.today;
+                      return StatCard(
+                        label: '오늘 정답률',
+                        value: today == null ? '-' : '${today.accuracy}%',
+                        caption: today == null
+                            ? ''
+                            : today.attemptCount == 0
+                            ? '오늘은 아직 안 풀었어요'
+                            : '${today.attemptCount}문제 중 '
+                                  '${today.correctAttemptCount}문제 정답',
+                      );
+                    },
                   ),
                 ),
               ],
@@ -111,18 +124,30 @@ class HomeScreen extends StatelessWidget {
             // 복습 카드를 누르면 밀린 것부터 차례로 복습해요
             ValueListenableBuilder(
               valueListenable: ReviewService.due,
-              builder: (context, reviews, _) => GestureDetector(
-                onTap: reviews == null || reviews.isEmpty
-                    ? null
-                    : () => _startReviews(context, reviews),
-                child: ReviewCard(
-                  title: _reviewTitle(reviews),
-                  items: [
-                    for (final r in (reviews ?? const <DueReview>[]).take(2))
-                      _reviewRow(r),
-                  ],
-                ),
-              ),
+              builder: (context, reviews, _) =>
+                  reviews != null && reviews.isEmpty
+                  // 복습할 문제가 없으면 피그마 "복습할 문제 없음" 카드
+                  ? ReviewEmptyCard(
+                      onWrongNote: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const WrongNoteScreen(),
+                        ),
+                      ),
+                    )
+                  : GestureDetector(
+                      onTap: reviews == null || reviews.isEmpty
+                          ? null
+                          : () => _startReviews(context, reviews),
+                      child: ReviewCard(
+                        title: _reviewTitle(reviews),
+                        items: [
+                          for (final r in (reviews ?? const <DueReview>[]).take(
+                            2,
+                          ))
+                            _reviewRow(r),
+                        ],
+                      ),
+                    ),
             ),
           ],
         ),

@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../models/quiz.dart';
 import '../../models/quiz_options.dart';
-import '../../models/wrong_note.dart';
-import '../../services/active_quiz_store.dart';
 import '../../services/wrong_note_service.dart';
 import '../../services/quiz_service.dart';
+import '../../services/review_reminder_service.dart';
+import '../../services/statistics_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../widgets/fit_on_screen.dart';
 import '../../widgets/primary_button.dart';
+import 'widgets/exit_block_dialog.dart';
 import 'widgets/quiz_result_view.dart';
 
 // 문제를 연달아 풀어요: "다음 문제"를 누르면 같은 유형으로 다음 문제를 받아 이어서 보여줘요
@@ -19,7 +21,7 @@ Future<void> playQuizzes(
   Quiz firstQuiz, {
   required QuizType type,
   required QuizDifficulty difficulty,
-  int? categoryId,
+  int? categoryId, // 고른 분야 (없으면 다음 문제도 조건 없이)
 }) async {
   var quiz = firstQuiz;
   while (navigator.mounted) {
@@ -47,8 +49,11 @@ Future<void> playReviews(
     if (!navigator.mounted) return;
     final next = await navigator.push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            QuizPlayScreen.review(quiz: review.quiz, reviewId: review.reviewId),
+        builder: (_) => QuizPlayScreen.review(
+          quiz: review.quiz,
+          reviewId: review.reviewId,
+          laterReviewIds: review.laterReviewIds,
+        ),
       ),
     );
     if (next != true) return;
@@ -57,24 +62,27 @@ Future<void> playReviews(
 
 // 문제 풀이 화면
 // 일반 퀴즈는 정답을 맞히기 전에는 나갈 수 없어요 (X, 뒤로 가기 모두 막아요)
-// 복습(reviewId 있음)은 언제든 나갈 수 있어요
+// 복습(reviewId 있음)은 풀기 전엔 나갈 수 있고, 틀리면 맞힐 때까지 못 나가요
 class QuizPlayScreen extends StatefulWidget {
   const QuizPlayScreen({
     super.key,
     required this.quiz,
     required QuizDifficulty this.difficulty,
-  }) : reviewId = null;
+  }) : reviewId = null,
+       laterReviewIds = const [];
 
   // 복습 문제 풀기 (POST /api/v1/reviews/{reviewId}/submit 으로 채점)
   const QuizPlayScreen.review({
     super.key,
     required this.quiz,
     required int this.reviewId,
+    this.laterReviewIds = const [],
   }) : difficulty = null;
 
   final Quiz quiz;
   final QuizDifficulty? difficulty; // 퀴즈 화면에서 고른 난이도 (태그에 보여줘요)
   final int? reviewId;
+  final List<int> laterReviewIds; // 같은 문제의 밀린 다음 차례 복습 (맞히면 같이 끝내요)
 
   bool get isReview => reviewId != null;
 
@@ -88,32 +96,20 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   QuizResult? _result;
   String? _submittedAnswer; // 결과 화면에 보여줄 "내 답"
 
+  bool _wrongOnce = false; // 한 번이라도 틀렸는지
+
   // 정답을 맞혔을 때만 나갈 수 있어요 (틀리면 같은 문제를 다시 풀어야 해요)
+  // 복습은 풀기 전엔 나갈 수 있지만, 틀렸으면 맞힐 때까지 못 나가요
   bool get _solved => _result?.isCorrect ?? false;
-  bool get _canExit => widget.isReview || _solved;
+  bool get _canExit => _solved || (widget.isReview && !_wrongOnce);
 
-  @override
-  void initState() {
-    super.initState();
-    final difficulty = widget.difficulty;
-    if (difficulty == null) return; // 복습은 기록하지 않아요
-    // 풀던 문제로 기록해 둬요 (앱을 껐다 켜거나 다시 로그인하면 이 문제로 돌아와요)
-    final type = QuizType.values.firstWhere(
-      (t) => t.apiValue == widget.quiz.type,
-      orElse: () => QuizType.ox,
-    );
-    ActiveQuizStore.save(type, difficulty);
-  }
-
-  // 아직 못 풀었으면 안내만 하고 그대로 있어요
+  // 아직 못 풀었으면 "나가기 막기" 팝업만 띄우고 그대로 있어요
   void _tryExit([bool? result]) {
     if (_canExit) {
       Navigator.of(context).pop(result ?? false);
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('문제를 풀어야 나갈 수 있어요')));
+    showExitBlockDialog(context);
   }
 
   // OX 문제인데 서버가 보기를 안 주면 O/X 를 직접 만들어요
@@ -136,26 +132,28 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     try {
       final reviewId = widget.reviewId;
       final result = reviewId != null
-          ? await QuizService.submitReview(reviewId, answer)
+          ? await QuizService.submitReview(
+              reviewId,
+              answer,
+              laterReviewIds: widget.laterReviewIds,
+            )
           : await QuizService.submit(widget.quiz.id, answer);
       if (!mounted) return;
-      if (result.isCorrect && !widget.isReview) {
-        await ActiveQuizStore.clear(); // 다 풀었으니 기록 지우기
+      if (!result.isCorrect && !widget.isReview) {
+        // 서버가 오답을 기록해요 → 오답 노트 개수를 새로 받아요 (실패해도 괜찮아요)
+        WrongNoteService.load().ignore();
       }
-      if (!result.isCorrect) {
-        // 틀린 문제는 오답 노트에 적어 둬요
-        await WrongNoteService.record(
-          WrongNote(
-            quizId: widget.quiz.id,
-            question: widget.quiz.question,
-            myAnswer: _answerText(answer),
-            wrongAt: DateTime.now(),
-            categoryName: widget.quiz.categoryName,
-          ),
-        );
+      if (!widget.isReview) {
+        // 홈 "오늘 정답률"을 바로 새로 받아요 (실패해도 괜찮아요)
+        StatisticsService.refresh().ignore();
       }
       if (!mounted) return;
+      // 처음 맞힌 문제 (복습은 틀렸다가 맞혀 일정이 다시 시작될 때) → 복습할 날 알림 예약
+      if (result.isCorrect && (!widget.isReview || _wrongOnce)) {
+        ReviewReminderService.onLearned().ignore();
+      }
       setState(() {
+        if (!result.isCorrect) _wrongOnce = true;
         _result = result;
         _submittedAnswer = answer;
       });
@@ -215,118 +213,141 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
 
     // 피그마 "객관식 문제" / "OX 퀴즈 - 문제" / "OX 퀴즈 - O 선택" (390x844 기준)
     final padding = MediaQuery.paddingOf(context);
-    final top = math.max(66.0, padding.top + 16); // 닫기 버튼은 위에서 66
-    final bottom = math.max(40.0, padding.bottom + 12); // 버튼은 아래에서 40
     final isOxLayout = quiz.isOx && choices.length == 2;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: IntrinsicHeight(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 닫기 (24x24 영역 안에 X)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: GestureDetector(
-                        onTap: _tryExit,
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Center(
-                            child: SvgPicture.asset(
-                              'assets/icons/ic_close.svg',
-                              width: 14.2,
-                              height: 14.2,
+      // 한 화면에 들어가면 스크롤 없음
+      // 조금 넘치면(화면이 낮거나 문제가 조금 길 때) 빈 간격부터 줄여 한 화면에 맞추고,
+      // 다 줄여도 넘칠 만큼 문제가 길 때만 화면 전체가 스크롤
+      body: FitOnScreen(
+        maxShrink: _maxShrink,
+        baseShrink: (height) =>
+            math.min(math.max(0.0, 844 - height), _maxShrink),
+        builder: (shrink, controller) => LayoutBuilder(
+          builder: (context, constraints) {
+            // 줄인 정도 (0 = 피그마 그대로, 1 = 빈 간격을 가장 작게)
+            final t = (shrink / _maxShrink).clamp(0.0, 1.0);
+            double gap(double figma, double min) => figma - (figma - min) * t;
+            // 닫기 버튼은 위에서 66, 제출 버튼은 아래에서 40
+            final top = math.max(gap(66, 16), padding.top + 16);
+            final bottom = math.max(gap(40, 24), padding.bottom + 12);
+            return SingleChildScrollView(
+              controller: controller,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20, top, 20, bottom),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 닫기 (24x24 영역 안에 X)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: _tryExit,
+                            behavior: HitTestBehavior.opaque,
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  'assets/icons/ic_close.svg',
+                                  width: 14.2,
+                                  height: 14.2,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    Row(
-                      spacing: 6,
-                      children: [
-                        if (quiz.categoryName != null)
-                          _tag(
-                            quiz.categoryName!,
-                            background: AppColors.blueLight,
-                            color: AppColors.blueDeep,
+                        SizedBox(height: gap(32, 16)),
+                        Row(
+                          spacing: 6,
+                          children: [
+                            if (quiz.categoryName != null)
+                              _tag(
+                                quiz.categoryName!,
+                                background: AppColors.blueLight,
+                                color: AppColors.blueDeep,
+                              ),
+                            // 문제의 실제 난이도 (없으면 고른 난이도)
+                            _tag(
+                              widget.isReview
+                                  ? '복습'
+                                  : '난이도 ${(quiz.difficulty ?? widget.difficulty)?.label ?? ''}',
+                              background: AppColors.yellow,
+                              color: AppColors.difficultyText,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _questionCard(quiz.question),
+                        SizedBox(
+                          height: isOxLayout ? gap(40, 20) : gap(78.88, 24),
+                        ),
+                        if (isOxLayout)
+                          Row(
+                            spacing: 12,
+                            children: [
+                              for (final c in choices)
+                                Expanded(child: _oxCard(c)),
+                            ],
+                          )
+                        else
+                          Column(
+                            spacing: 10,
+                            children: [
+                              for (var i = 0; i < choices.length; i++)
+                                _choiceTile(choices[i], i + 1),
+                            ],
                           ),
-                        // TODO(백엔드): 문제 응답에 난이도가 없어서 고른 난이도를 보여줘요
-                        _tag(
-                          widget.isReview
-                              ? '복습'
-                              : '난이도 ${widget.difficulty?.label ?? ''}',
-                          background: AppColors.yellow,
-                          color: AppColors.difficultyText,
+                        const Spacer(),
+                        SizedBox(height: gap(24, 16)),
+                        // 답을 고르면 버튼 위에 안내 문구가 나와요
+                        if (_selected != null) ...[
+                          Text(
+                            quiz.isOx
+                                ? '제출하면 바로 채점돼요'
+                                : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
+                            textAlign: TextAlign.center,
+                            style: quiz.isOx
+                                ? AppTextStyles.noto(
+                                    13,
+                                    FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                  )
+                                : const TextStyle(
+                                    fontFamily: 'Pretendard',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                  ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        PrimaryButton(
+                          text: _submitting ? '채점 중…' : '제출하기',
+                          onPressed: _selected == null || _submitting
+                              ? null
+                              : _submit,
+                          disabledBackgroundColor: AppColors.blueDisabled,
+                          disabledForegroundColor: AppColors.textSecondary,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _questionCard(quiz.question),
-                    SizedBox(height: isOxLayout ? 40 : 78.88),
-                    if (isOxLayout)
-                      Row(
-                        spacing: 12,
-                        children: [
-                          for (final c in choices) Expanded(child: _oxCard(c)),
-                        ],
-                      )
-                    else
-                      Column(
-                        spacing: 10,
-                        children: [
-                          for (var i = 0; i < choices.length; i++)
-                            _choiceTile(choices[i], i + 1),
-                        ],
-                      ),
-                    const Spacer(),
-                    const SizedBox(height: 24),
-                    // 답을 고르면 버튼 위에 안내 문구가 나와요
-                    if (_selected != null) ...[
-                      Text(
-                        quiz.isOx ? '제출하면 바로 채점돼요' : '앱을 닫아도 풀던 문제는 그대로 남아 있어요',
-                        textAlign: TextAlign.center,
-                        style: quiz.isOx
-                            ? AppTextStyles.noto(
-                                13,
-                                FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              )
-                            : const TextStyle(
-                                fontFamily: 'Pretendard',
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    PrimaryButton(
-                      text: _submitting ? '채점 중…' : '제출하기',
-                      onPressed: _selected == null || _submitting
-                          ? null
-                          : _submit,
-                      disabledBackgroundColor: AppColors.blueDisabled,
-                      disabledForegroundColor: AppColors.textSecondary,
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
+
+  // 줄일 수 있는 빈 간격 합 (위 50 + 닫기 아래 16 + 문제 카드 아래 54.88 + 버튼 위 8 + 아래 16)
+  static const _maxShrink = 145.0;
 
   // "역사", "난이도 중" 태그
   Widget _tag(String text, {required Color background, required Color color}) {
@@ -429,15 +450,6 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
   }
 
   // 답 key → 화면 글자 ("O · 맞아요", "B. 1446년")
-  // 오답 노트에 적을 내 답: 보기 번호 없이 내용만 ("구운몽", OX는 "O"/"X")
-  String _answerText(String key) {
-    if (widget.quiz.isOx) return key.toUpperCase();
-    for (final c in _choices) {
-      if (c.key.toUpperCase() == key.toUpperCase()) return c.content;
-    }
-    return key;
-  }
-
   String _answerLabel(String? key) {
     if (key == null) return '-';
     if (widget.quiz.isOx) {

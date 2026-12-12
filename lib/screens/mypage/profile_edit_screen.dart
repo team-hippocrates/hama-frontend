@@ -9,6 +9,7 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/sub_page_header.dart';
 import '../auth/logout.dart';
 import '../auth/password_recovery_screen.dart';
+import '../../widgets/equipped_hama.dart';
 
 // 프로필 수정 (피그마 "마이페이지 - 프로필 수정")
 // 닉네임·이름만 바꿀 수 있고, 아이디·생년월일은 잠겨 있어요
@@ -40,7 +41,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   void initState() {
     super.initState();
     _initialNickname = UserService.profile.value?.displayName ?? '';
-    _initialName = AuthService.signupName ?? '';
+    _initialName =
+        AuthService.signupName ?? UserService.profile.value?.name ?? '';
     _nickname = TextEditingController(text: _initialNickname)
       ..addListener(_refresh);
     _name = TextEditingController(text: _initialName)..addListener(_refresh);
@@ -79,15 +81,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     setState(() => _saving = true);
     try {
       final nickname = _nickname.text.trim();
-      await AuthService.updateProfile(
+      // 서버에 저장 → 홈·마이페이지 닉네임도 바로 바뀌어요
+      await UserService.updateProfile(
         nickname: nickname,
         name: _name.text.trim(),
       );
-      // 홈·마이페이지 닉네임도 바로 바뀌어요
-      final profile = UserService.profile.value;
-      if (profile != null) {
-        UserService.profile.value = profile.withPreferredNickname(nickname);
-      }
       if (!mounted) return;
       // 화면을 닫은 뒤에도 마이페이지에서 보이게 먼저 잡아 둬요
       final messenger = ScaffoldMessenger.of(context);
@@ -107,7 +105,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       (AuthService.currentEmail ?? '').split('@').first;
 
   String get _birthText {
-    final d = AuthService.signupBirthDate;
+    final d =
+        AuthService.signupBirthDate ?? UserService.profile.value?.birthDate;
     if (d == null) return '-';
     return '${d.year}.${d.month.toString().padLeft(2, '0')}.'
         '${d.day.toString().padLeft(2, '0')}';
@@ -190,11 +189,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     top: 16,
                     width: 75.487,
                     height: 92,
-                    // 마이페이지 하마와 같은 그림 (피그마 75.5x92, 비율 같음)
-                    child: Image.asset(
-                      'assets/images/hama_mypage.png',
-                      fit: BoxFit.contain,
-                    ),
+                    // 마이페이지 하마와 같은 그림 (피그마 75.5x92, 꾸미기에서 입힌 모습)
+                    child: EquippedHama(),
                   ),
                 ],
               ),
@@ -334,6 +330,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         MaterialPageRoute(
           builder: (_) => PasswordResetRequestScreen(
             initialEmail: AuthService.currentEmail ?? '',
+            initialUsername: AuthService.signupUsername ?? '',
           ),
         ),
       ),
@@ -372,7 +369,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       spacing: 10,
       children: [
         GestureDetector(
-          onTap: () => logoutAndGoToLogin(context),
+          onTap: () => confirmLogout(context),
           child: Text(
             '로그아웃',
             style: AppTextStyles.noto(
@@ -393,8 +390,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           ),
         ),
         GestureDetector(
-          // TODO(백엔드): 회원 탈퇴 API가 생기면 연결
-          onTap: () => _showSnack('회원 탈퇴는 준비 중이에요'),
+          onTap: () => confirmDeleteAccount(context),
           child: Text(
             '회원 탈퇴',
             style: AppTextStyles.noto(

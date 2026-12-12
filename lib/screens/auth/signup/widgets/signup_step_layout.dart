@@ -19,6 +19,9 @@ class SignupStepLayout extends StatelessWidget {
     this.titleLineHeight = 35.1,
     this.titleLetterSpacing = -0.6,
     this.subtitleStyle,
+    this.contentGap = 63,
+    this.disabledBackgroundColor,
+    this.disabledForegroundColor,
   });
 
   final String title; // 두 줄 제목 (\n 으로 줄바꿈)
@@ -30,6 +33,10 @@ class SignupStepLayout extends StatelessWidget {
   final double titleLineHeight;
   final double titleLetterSpacing;
   final TextStyle? subtitleStyle;
+  final double contentGap; // 설명 아래 ~ 입력칸 사이 (피그마 화면마다 달라요)
+  // 못 누를 때 버튼 색 (비밀번호 찾기 화면: #C9DCEC / #7F93A6)
+  final Color? disabledBackgroundColor;
+  final Color? disabledForegroundColor;
 
   // 설명 문구 기본 모양 (Pretendard Medium 15 / 줄높이 24)
   static const defaultSubtitleStyle = TextStyle(
@@ -91,11 +98,16 @@ class SignupStepLayout extends StatelessWidget {
                         subtitle,
                         style: subtitleStyle ?? defaultSubtitleStyle,
                       ),
-                      const SizedBox(height: 63),
+                      SizedBox(height: contentGap),
                       child,
                       const Spacer(),
                       const SizedBox(height: 24),
-                      PrimaryButton(text: nextText, onPressed: onNext),
+                      PrimaryButton(
+                        text: nextText,
+                        onPressed: onNext,
+                        disabledBackgroundColor: disabledBackgroundColor,
+                        disabledForegroundColor: disabledForegroundColor,
+                      ),
                     ],
                   ),
                 ),

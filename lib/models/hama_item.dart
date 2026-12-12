@@ -1,14 +1,21 @@
 // 하마 꾸미기 아이템을 입히는 자리 (서버 equip_slot)
+// 탭 순서는 피그마 그대로 (모자 · 안경 · 목 장식 · 옷 세트 · 배경)
 enum HamaSlot {
-  hat('hat', '모자'),
-  glasses('glasses', '안경'),
-  neck('neck', '목 장식'),
-  background('background', '배경');
+  hat('hat', '모자', 'assets/icons/tab_item_hat.svg'),
+  glasses('glasses', '안경', 'assets/icons/tab_item_glasses.svg'),
+  neck('neck', '목 장식', 'assets/icons/tab_item_neck.svg'),
+  // 서버 옷 세트 상품 14개 (백엔드 #44), 흰 티셔츠는 앱 기본 옷
+  outfit('outfit', '옷 세트', 'assets/icons/tab_item_outfit.svg'),
+  background('background', '배경', 'assets/icons/tab_item_bg.svg');
 
-  const HamaSlot(this.key, this.label);
+  const HamaSlot(this.key, this.label, this.icon);
 
   final String key; // 서버 값
-  final String label; // 화면 글자 (탭, 구매 팝업 태그)
+  final String label; // 화면 글자 (구매 팝업 태그, 접근성 이름)
+  final String icon; // 분류 탭 아이콘 (피그마 "icon/모자" 등, 24x24)
+
+  // 모자·안경·목 장식: 하마 그림에 하나만 보여줘요 (아이템별 통그림이라 겹치기 불가)
+  bool get isAccessory => this == hat || this == glasses || this == neck;
 
   static HamaSlot? fromKey(String? key) {
     for (final slot in values) {

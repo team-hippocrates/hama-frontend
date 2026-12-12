@@ -140,15 +140,16 @@ class _PurchaseDialog extends StatelessWidget {
                       children: [
                         _row('보유 코인', '$coin'),
                         _row('사용 코인', '-$price', valueColor: AppColors.danger),
-                        Container(height: 1, color: AppColors.border),
-                        _row(
-                          '구매 후 남는 코인',
-                          '$left',
-                          bold: true,
-                          valueColor: enough
-                              ? AppColors.blueDeep
-                              : AppColors.danger,
-                        ),
+                        // 코인이 모자라면 남는 코인(마이너스)은 안 보여주고 아래 안내 + 막힌 버튼만
+                        if (enough) ...[
+                          Container(height: 1, color: AppColors.border),
+                          _row(
+                            '구매 후 남는 코인',
+                            '$left',
+                            bold: true,
+                            valueColor: AppColors.blueDeep,
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -1,17 +1,20 @@
-import '../models/quiz_options.dart';
 import 'package:flutter/material.dart';
-import '../services/active_quiz_store.dart';
+import '../models/quiz_options.dart';
+import '../services/api_client.dart';
 import '../services/attendance_service.dart';
 import '../services/quiz_service.dart';
 import '../services/review_service.dart';
+import '../services/statistics_service.dart';
 import '../services/wrong_note_service.dart';
 import '../services/user_service.dart';
 import '../widgets/hama_bottom_nav.dart';
+import 'auth/logout.dart';
 import 'home/home_screen.dart';
 import 'quiz/quiz_play_screen.dart';
 import 'quiz/quiz_screen.dart';
 import 'shop/shop_screen.dart';
 import 'mypage/mypage_screen.dart';
+import '../services/equipped_hama_service.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -79,23 +82,21 @@ class _MainScreenState extends State<MainScreen> {
   // 풀던 문제가 있으면 그 문제 화면을 띄워요 (없으면 false)
   Future<bool> _resumeActiveQuiz() async {
     if (_resuming) return true;
-    final active = await ActiveQuizStore.load();
-    if (active == null || !mounted) return false;
     _resuming = true;
     try {
       final navigator = Navigator.of(context);
-      // 진행 중인 문제가 있으면 서버가 그 문제를 그대로 돌려줘요
+      // 서버에 진행 중인 문제가 있으면 그 문제로 (없으면 null)
       final quiz = await QuizService.fetchActive();
-      if (!mounted) return true;
-      if (quiz == null) return false;
+      if (quiz == null || !mounted) return false;
       await playQuizzes(
         navigator,
         quiz,
-        type: quiz.isOx ? QuizType.ox : QuizType.multipleChoice,
-        difficulty: QuizDifficulty.values.firstWhere(
-          (difficulty) => difficulty.apiValue == quiz.difficulty,
-          orElse: () => active.difficulty,
+        type: QuizType.values.firstWhere(
+          (t) => t.apiValue == quiz.type,
+          orElse: () => QuizType.ox,
         ),
+        difficulty: quiz.difficulty ?? QuizDifficulty.normal,
+        // 분야를 골라 받은 문제면 다음 문제도 같은 분야·난이도로 (예전 문제는 조건 없이)
         categoryId: quiz.difficulty == null ? null : quiz.categoryId,
       );
       if (mounted) _refreshUser(); // 퀴즈로 코인을 얻었을 수 있어서
@@ -118,13 +119,19 @@ class _MainScreenState extends State<MainScreen> {
         UserService.refresh(),
         AttendanceService.refresh(),
         ReviewService.refresh(),
+        EquippedHamaService.refresh(),
         WrongNoteService.load(),
+        StatisticsService.refresh(),
       ]);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
+      // 로그인이 풀렸으면(다른 곳에서 비밀번호를 바꿨을 때 등) 로그인 화면으로
+      if (e is ApiException && e.statusCode == 401) {
+        await logoutAndGoToLogin(context);
+      }
     }
   }
 
