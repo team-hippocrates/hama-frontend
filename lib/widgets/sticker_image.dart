@@ -26,7 +26,7 @@ class StickerImage extends StatelessWidget {
     return null;
   }
 
-  // 보낼 때 쓰는 그림: 240x240 정사각형에 바탕색까지 꽉 채운 하마 (tool/sticker_share.py 로 만들어요)
+  // 보낼 때 쓰는 그림: 360x360 정사각형에 바탕색까지 꽉 채운 하마 (tool/sticker_share.py 로 만들어요)
   // 카카오톡은 투명 배경을 흰색(저장)·검은색(PC 복사)으로 보여 줘서, 바탕까지 한 장으로 보내요
   static String? shareAssetFor(String name, String imageUrl) => assetFor(
     name,
