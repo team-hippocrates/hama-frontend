@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-13
 - 관련: 이슈 #74(가입 인증번호), #77(메일 발송 실패 안내)
-- 상태: 임시 해결 (Supabase "Confirm email" 끔). 메일 서버(Custom SMTP) 수정 필요
+- 상태: 임시 해결 (Confirm email 끔 + Custom SMTP 끔). 일반 사용자에게 메일을 보내려면 메일 서버 수정 필요
 
 ## 증상
 
@@ -56,12 +56,19 @@
 
 ![고친 뒤 비밀번호 찾기 화면](images/mail_send_after.png)
 
-### 3. 남은 일: 메일 서버 고치기 (백엔드)
+### 3. 임시: 비밀번호 찾기 메일 살리기 (완료)
 
-비밀번호 찾기는 꼭 메일을 보내야 해서, 메일 서버를 고칠 때까지 계속 실패해요. 대신 아래 둘 중 하나를 하면 돼요.
+- Supabase → Authentication → Emails → SMTP Settings → **Enable Custom SMTP 끄기** (백엔드)
+- 확인한 결과
+  - 비밀번호 찾기 요청에서 `500 Error sending recovery email`이 더는 나오지 않음
+  - Supabase 기본 메일로 돌아가서, 팀원 주소로는 인증번호 메일이 감
+  - `@example.com` 같은 가짜 주소는 `400 email_address_invalid`로 거절됨. 기본 메일의 정상 동작이에요.
+- 한계: 기본 메일은 **팀원 주소로만, 한 시간에 몇 통만** 보내요. 일반 사용자는 아직 비밀번호 찾기 메일을 못 받아요.
 
-- **바로 할 수 있는 것**: Authentication → Emails → SMTP Settings → **Enable Custom SMTP 끄기**
-  - Supabase 기본 메일로 돌아가요. 팀원 주소로는 비밀번호 찾기 메일이 다시 나가요.
+### 4. 남은 일: 메일 서버 고치기 (백엔드)
+
+일반 사용자도 인증번호 메일을 받게 하려면 메일 서버를 제대로 고쳐야 해요.
+
 - **제대로 고치기**: Supabase → Logs → Auth에서 같은 시각의 오류를 보고 SMTP 설정을 확인해요.
   - Host / Port: 465(SSL)나 587
   - 아이디 / 비밀번호
