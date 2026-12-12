@@ -35,6 +35,7 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _emailChecked = false;
   bool _emailChecking = false; // 서버에 물어보는 중
   String? _emailError;
+  String _emailOkText = '사용할 수 있는 이메일이에요';
 
   bool _showPassword = false;
   bool _showPasswordConfirm = false;
@@ -98,12 +99,17 @@ class _SignupScreenState extends State<SignupScreen> {
     }
     setState(() {
       _emailChecking = false;
-      _emailChecked = result == EmailCheck.ok;
+      _emailChecked =
+          result == EmailCheck.ok || result == EmailCheck.unverified;
+      // 이미 있는 계정인지 확인하지 못했으면 "사용할 수 있다"고 하지 않아요
+      _emailOkText = result == EmailCheck.ok
+          ? '사용할 수 있는 이메일이에요'
+          : '올바른 이메일 형식이에요';
       _emailError = switch (result) {
         EmailCheck.invalid => '올바르지 않은 이메일이에요',
         EmailCheck.badDomain => signupBadDomainMessage,
         EmailCheck.registered => '이미 계정이 있는 이메일이에요',
-        EmailCheck.ok => null,
+        EmailCheck.ok || EmailCheck.unverified => null,
       };
     });
   }
@@ -233,7 +239,7 @@ class _SignupScreenState extends State<SignupScreen> {
             keyboardType: TextInputType.emailAddress,
             checked: _emailChecked,
             error: _emailError,
-            okText: '사용할 수 있는 이메일이에요',
+            okText: _emailOkText,
             onCheck: _checkEmail,
             onChanged: () => setState(() {
               _emailChecked = false;
