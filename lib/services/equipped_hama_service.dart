@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/hama_item.dart';
+import '../widgets/hama_backdrop.dart';
 import '../widgets/hama_item_art.dart';
 import 'shop_service.dart';
 
@@ -33,6 +34,9 @@ class EquippedHamaService {
   // 보여 줄 모습 (null 이면 기본 하마)
   static final look = ValueNotifier<HamaLook?>(null);
 
+  // 홈·마이페이지 카드 배경 (꾸미기에서 입힌 배경)
+  static final backdrop = ValueNotifier<HamaBackdrop>(HamaBackdrop.basic);
+
   // 아무 옷도 안 골랐을 때 입는 기본 옷 (흰 티셔츠)
   static const basicOutfit = 'assets/images/hama_outfit_01.png';
 
@@ -52,6 +56,10 @@ class EquippedHamaService {
   // 꾸미기 화면에서 사거나 입혔을 때 바로 바꿔요
   static void update(List<HamaItem> items, Map<HamaSlot, int> equipped) {
     look.value = pick(items, equipped);
+    final bgId = equipped[HamaSlot.background];
+    backdrop.value = HamaBackdrop.of(
+      bgId == null ? null : items.where((i) => i.id == bgId).firstOrNull,
+    );
   }
 
   // 옷 세트 위에 모자·안경·목 장식을 모두 겹쳐요 (배경은 빼요)
@@ -84,5 +92,8 @@ class EquippedHamaService {
   }
 
   // 로그아웃할 때 이전 사용자 모습을 지워요
-  static void clear() => look.value = null;
+  static void clear() {
+    look.value = null;
+    backdrop.value = HamaBackdrop.basic;
+  }
 }

@@ -44,6 +44,8 @@ class _QuizScreenState extends State<QuizScreen> {
         type: type,
         difficulty: difficulty,
         categoryId: categoryId,
+        from: '퀴즈 탭',
+        messenger: messenger,
       );
     } catch (e) {
       if (!mounted) return;

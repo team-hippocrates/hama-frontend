@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../models/hama_item.dart';
+import '../services/equipped_hama_service.dart';
 import '../theme/app_colors.dart';
+import 'hama_backdrop.dart';
+import 'hama_layers.dart';
 
 // 하마 꾸미기 아이템 그림
 // 서버 image_url 은 아직 임시 주소라서, 아이템 이름을 보고 레포 assets 그림을 찾아 써요
@@ -232,31 +235,25 @@ class HamaItemThumb extends StatelessWidget {
 class HamaPreviewScene extends StatelessWidget {
   const HamaPreviewScene({
     super.key,
+    this.look,
     this.wearing,
     this.background,
     this.outfit,
     this.showOutfit = false,
   });
 
+  // 입어 보는 전체 모습 (옷 + 장신구). 장신구를 겹쳐야 하면 홈·마이페이지와 같은 그림으로 보여줘요
+  final HamaLook? look;
   final HamaItem? wearing; // 하마 그림에 보여줄 아이템 (모자·안경·목 장식 중 하나)
   final HamaItem? background; // null 이면 기본 노랑 배경
   final HamaItem? outfit; // 입어 보는 옷 (null 이면 기본 흰 티셔츠)
   final bool showOutfit; // 옷 세트 탭에선 옷 입은 하마를 보여줘요
 
-  static const _night = ['밤하늘', 'night'];
-  static const _cherry = ['벚꽃', 'cherry'];
-
-  bool _bgIs(List<String> keywords) {
-    final bg = background;
-    if (bg == null) return false;
-    final key = '${bg.name} ${bg.imageUrl.toLowerCase()}';
-    return keywords.any(key.contains);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final night = _bgIs(_night);
-    final cherry = _bgIs(_cherry);
+    final backdrop = HamaBackdrop.of(background);
+    final night = backdrop == HamaBackdrop.night;
+    final cherry = backdrop == HamaBackdrop.cherry;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -265,20 +262,8 @@ class HamaPreviewScene extends StatelessWidget {
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: night || cherry ? null : AppColors.yellow,
-              gradient: night
-                  ? const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF2B3A67), Color(0xFF5A6FA8)],
-                    )
-                  : cherry
-                  ? const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFDE7EF), Color(0xFFF8C9DA)],
-                    )
-                  : null,
+              color: backdrop.color,
+              gradient: backdrop.gradient,
             ),
           ),
         ),
@@ -292,9 +277,7 @@ class HamaPreviewScene extends StatelessWidget {
               width: 200,
               height: 200,
               decoration: BoxDecoration(
-                color: night
-                    ? const Color(0x1FFFFFFF)
-                    : (cherry ? const Color(0x8CFFFFFF) : Colors.white),
+                color: backdrop.circle,
                 shape: BoxShape.circle,
               ),
             ),
@@ -332,8 +315,18 @@ class HamaPreviewScene extends StatelessWidget {
   }
 
   Widget _hama() {
+    // 옷 위에 장신구를 겹친 모습 (홈·마이페이지와 같은 그림)
+    final l = this.look;
+    if (l != null && l.layers.isNotEmpty) {
+      return _place(
+        top: showOutfit ? 14 : 24,
+        size: showOutfit ? const Size(150, 190) : const Size(170, 222),
+        child: LayeredHama(base: l.image, layers: l.layers),
+      );
+    }
     // 옷 세트 탭 (1293:2441 ~ 4723): 옷 입은 하마 128x173, 위에서 33 (object-cover)
-    if (showOutfit) {
+    // 모자·안경·목 장식 탭에서도 장신구 없이 옷만 입었으면 옷 입은 하마
+    if (showOutfit || (wearing == null && outfit != null)) {
       final item = outfit;
       final look =
           (item == null ? null : HamaItemLook.of(item)) ??

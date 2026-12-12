@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/email_check_service.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/app_text_field.dart';
@@ -32,12 +33,11 @@ class _SignupScreenState extends State<SignupScreen> {
 
   // "확인" 버튼을 눌러 통과했는지 (글자를 고치면 다시 false)
   bool _emailChecked = false;
+  bool _emailChecking = false; // 서버에 물어보는 중
   String? _emailError;
 
   bool _showPassword = false;
   bool _showPasswordConfirm = false;
-
-  static final _emailRule = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   @override
   void dispose() {
@@ -77,11 +77,34 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   // ── "확인" 버튼 ──
-  void _checkEmail() {
+  // 형식 → 메일을 받을 수 있는 도메인인지 → 이미 계정이 있는지 차례로 봐요
+  Future<void> _checkEmail() async {
+    if (_emailChecking) return;
     final email = _email.text.trim();
+    if (!EmailCheckService.hasValidFormat(email)) {
+      setState(() {
+        _emailChecked = false;
+        _emailError = '올바르지 않은 이메일이에요';
+      });
+      return;
+    }
+    setState(() => _emailChecking = true);
+    final result = await EmailCheckService.check(email);
+    if (!mounted) return;
+    // 확인하는 동안 글자를 고쳤으면 이 결과는 버려요
+    if (_email.text.trim() != email) {
+      setState(() => _emailChecking = false);
+      return;
+    }
     setState(() {
-      _emailChecked = _emailRule.hasMatch(email);
-      _emailError = _emailChecked ? null : '이메일 형식이 올바르지 않아요';
+      _emailChecking = false;
+      _emailChecked = result == EmailCheck.ok;
+      _emailError = switch (result) {
+        EmailCheck.invalid => '올바르지 않은 이메일이에요',
+        EmailCheck.badDomain => signupBadDomainMessage,
+        EmailCheck.registered => '이미 계정이 있는 이메일이에요',
+        EmailCheck.ok => null,
+      };
     });
   }
 
@@ -157,10 +180,22 @@ class _SignupScreenState extends State<SignupScreen> {
     } on AuthException catch (e) {
       debugPrint('회원가입 실패: ${e.message} / 코드: ${e.code} / 상태: ${e.statusCode}');
       if (e.code == 'user_already_exists' || e.code == 'email_exists') {
-        _showMessage('이미 가입된 이메일이에요.');
+        _showMessage('이미 계정이 있는 이메일이에요.');
         setState(() {
           _step = _Step.email;
           _emailChecked = false;
+          _emailError = '이미 계정이 있는 이메일이에요';
+        });
+      } else if (classifySignupRejection(e) == SignupEmailRejection.temporary) {
+        // 서버가 도메인을 잠깐 확인하지 못했어요 → 입력은 그대로 두고 다시 시도
+        _showMessage(signupRetryMessage);
+      } else if (classifySignupRejection(e) == SignupEmailRejection.domain) {
+        // 서버 도메인 검증에서 거절 (없는 도메인) → 이메일 단계로
+        _showMessage(signupBadDomainMessage);
+        setState(() {
+          _step = _Step.email;
+          _emailChecked = false;
+          _emailError = signupBadDomainMessage;
         });
       } else if (e.code == 'over_email_send_rate_limit' ||
           e.code == 'over_request_rate_limit') {
@@ -198,7 +233,7 @@ class _SignupScreenState extends State<SignupScreen> {
             keyboardType: TextInputType.emailAddress,
             checked: _emailChecked,
             error: _emailError,
-            okText: '올바른 이메일 형식이에요',
+            okText: '사용할 수 있는 이메일이에요',
             onCheck: _checkEmail,
             onChanged: () => setState(() {
               _emailChecked = false;
@@ -301,7 +336,7 @@ class _SignupScreenState extends State<SignupScreen> {
     required bool checked,
     required String? error,
     required String okText,
-    required VoidCallback onCheck,
+    required Future<void> Function() onCheck,
     required VoidCallback onChanged,
     TextInputType? keyboardType,
   }) {
@@ -321,8 +356,8 @@ class _SignupScreenState extends State<SignupScreen> {
                 autofocus: true,
                 textInputAction: TextInputAction.next,
                 // 엔터 → 확인까지 하고 통과하면 바로 다음 단계로
-                onSubmitted: (_) {
-                  onCheck();
+                onSubmitted: (_) async {
+                  await onCheck();
                   if (_emailChecked) _onNext();
                 },
                 onChanged: (_) {
@@ -331,7 +366,10 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            SignupCheckButton(text: checked ? '완료' : '확인', onPressed: onCheck),
+            SignupCheckButton(
+              text: checked ? '완료' : (_emailChecking ? '확인 중' : '확인'),
+              onPressed: onCheck,
+            ),
           ],
         ),
         if (checked || error != null) ...[
