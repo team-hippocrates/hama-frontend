@@ -26,8 +26,8 @@ class StickerImage extends StatelessWidget {
     return null;
   }
 
-  // 보낼 때 쓰는 그림: 하마 둘레에 흰 테두리 (tool/sticker_share.py 로 만들어요)
-  // 카카오톡 채팅방은 사진을 흰 칸 위에 보여 줘서, 오려 붙인 스티커처럼 보이게 해요
+  // 보낼 때 쓰는 그림: 200x200 정사각형에 바탕색까지 꽉 채운 하마 (tool/sticker_share.py 로 만들어요)
+  // 카카오톡은 투명 배경을 흰색(저장)·검은색(PC 복사)으로 보여 줘서, 바탕까지 한 장으로 보내요
   static String? shareAssetFor(String name, String imageUrl) => assetFor(
     name,
     imageUrl,
