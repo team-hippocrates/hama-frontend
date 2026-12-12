@@ -1,0 +1,15 @@
+# 앱을 켤 때 Flutter가 뜨기 전 잠깐 보이는 시작 화면: dart run flutter_native_splash:create
+# 앱 스플래시(lib/screens/splash_screen.dart)와 똑같이 노란 바탕 + 하마·전구·"똑똑하마"
+# splash.png: 피그마 "스플래시"(513:953)를 4배로 내보내 전구 위(266)~글자 아래(586.5)만 자름 → 390x320.5dp
+flutter_native_splash:
+  color: "#FFFDA4"
+  image: assets/splash/splash.png
+  android_gravity: center
+  ios_content_mode: center
+  web: false # 웹은 이미 index.html에서 바로 Flutter 스플래시로 넘어가요
+
+  # 안드로이드 12 이상은 동그란 아이콘 자리만 쓸 수 있어서 하마만
+  android_12:
+    color: "#FFFDA4"
+    image: assets/splash/splash_android12.png
+    icon_background_color: "#FFFDA4"
