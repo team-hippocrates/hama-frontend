@@ -112,3 +112,10 @@ SignupEmailRejection? classifySignupRejection(AuthException e) {
   }
   return null;
 }
+
+// Supabase가 인증·비밀번호 메일을 보내지 못했는지 (메일 서버 설정 문제 등)
+// 웹에서는 code 가 비고 message 안에 {"code":"unexpected_failure","message":"Error sending ..."} 로 와요
+const mailSendFailedMessage = '인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+bool isMailSendFailure(AuthException e) =>
+    e.message.toLowerCase().contains('error sending');

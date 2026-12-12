@@ -192,6 +192,9 @@ class _SignupScreenState extends State<SignupScreen> {
           _emailChecked = false;
           _emailError = '이미 계정이 있는 이메일이에요';
         });
+      } else if (isMailSendFailure(e)) {
+        // 가입은 취소돼요 (계정이 남지 않음) → 입력은 그대로 두고 다시 시도
+        _showMessage(mailSendFailedMessage);
       } else if (classifySignupRejection(e) == SignupEmailRejection.temporary) {
         // 서버가 도메인을 잠깐 확인하지 못했어요 → 입력은 그대로 두고 다시 시도
         _showMessage(signupRetryMessage);
