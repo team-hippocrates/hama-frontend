@@ -128,6 +128,17 @@ class AuthService {
     return res.session != null;
   }
 
+  // 가입 메일 인증번호 6자리 확인 (맞으면 그 계정으로 로그인돼요)
+  // Supabase "Confirm email"이 켜져 있을 때 가입하면 메일로 인증번호가 와요
+  static Future<void> verifySignupCode(String email, String code) async {
+    await _auth.verifyOTP(email: email, token: code, type: OtpType.email);
+  }
+
+  // 가입 인증번호 다시 보내기
+  static Future<void> resendSignupCode(String email) async {
+    await _auth.resend(type: OtpType.signup, email: email);
+  }
+
   // 로그아웃
   static Future<void> signOut() => _auth.signOut();
 }

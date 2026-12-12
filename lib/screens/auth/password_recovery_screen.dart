@@ -271,8 +271,25 @@ class PasswordCodeScreen extends StatefulWidget {
     required this.updatePassword,
     this.onFinished,
     this.validFor = const Duration(minutes: 5),
+    this.onVerified,
   });
 
+  // 회원가입 메일 인증에서 써요: 인증번호가 맞으면 새 비밀번호 화면 대신 이걸 불러요
+  const PasswordCodeScreen.signup({
+    super.key,
+    required this.email,
+    required this.sendEmail,
+    required this.verifyCode,
+    required Future<void> Function(BuildContext context) this.onVerified,
+    this.validFor = const Duration(minutes: 5),
+  }) : username = '',
+       wasLoggedIn = false,
+       updatePassword = _noPassword,
+       onFinished = null;
+
+  static Future<void> _noPassword(String _) async {}
+
+  final Future<void> Function(BuildContext context)? onVerified;
   final String email;
   final String username;
   final bool wasLoggedIn; // 로그인한 채로 시작했는지 (마이페이지 비밀번호 변경)
@@ -361,6 +378,10 @@ class _PasswordCodeScreenState extends State<PasswordCodeScreen> {
       );
       if (!mounted) return;
       _timer?.cancel();
+      if (widget.onVerified case final onVerified?) {
+        await onVerified(context);
+        return;
+      }
       // 인증번호는 한 번만 쓸 수 있어서 이 화면 대신 새 비밀번호 화면으로 바꿔요
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute(
