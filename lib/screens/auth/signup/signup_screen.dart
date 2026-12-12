@@ -101,6 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
       _emailChecked = result == EmailCheck.ok;
       _emailError = switch (result) {
         EmailCheck.invalid => '올바르지 않은 이메일이에요',
+        EmailCheck.badDomain => signupBadDomainMessage,
         EmailCheck.registered => '이미 계정이 있는 이메일이에요',
         EmailCheck.ok => null,
       };
@@ -185,13 +186,16 @@ class _SignupScreenState extends State<SignupScreen> {
           _emailChecked = false;
           _emailError = '이미 계정이 있는 이메일이에요';
         });
-      } else if (e.message.contains('Database error saving new user')) {
-        // DB에서 막은 도메인 (blocked_email_domains)
-        _showMessage('가입할 수 없는 이메일이에요.');
+      } else if (classifySignupRejection(e) == SignupEmailRejection.temporary) {
+        // 서버가 도메인을 잠깐 확인하지 못했어요 → 입력은 그대로 두고 다시 시도
+        _showMessage(signupRetryMessage);
+      } else if (classifySignupRejection(e) == SignupEmailRejection.domain) {
+        // 서버 도메인 검증에서 거절 (없는 도메인) → 이메일 단계로
+        _showMessage(signupBadDomainMessage);
         setState(() {
           _step = _Step.email;
           _emailChecked = false;
-          _emailError = '올바르지 않은 이메일이에요';
+          _emailError = signupBadDomainMessage;
         });
       } else if (e.code == 'over_email_send_rate_limit' ||
           e.code == 'over_request_rate_limit') {

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:smart_hama/screens/auth/signup/signup_screen.dart';
 import 'package:smart_hama/services/email_check_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   // 가짜 DNS: smart-hama.com 은 없는 도메인, 나머지는 메일 서버가 있어요
@@ -40,7 +41,7 @@ void main() {
   test('메일 서버가 없는 도메인은 올바르지 않은 이메일', () async {
     expect(
       await EmailCheckService.check('test@smart-hama.com'),
-      EmailCheck.invalid,
+      EmailCheck.badDomain,
     );
   });
 
@@ -74,7 +75,7 @@ void main() {
     expect(find.text('올바르지 않은 이메일이에요'), findsOneWidget);
 
     await check('test@smart-hama.com');
-    expect(find.text('올바르지 않은 이메일이에요'), findsOneWidget);
+    expect(find.text('@ 뒤 이메일 주소를 확인해 주세요'), findsOneWidget);
 
     await check('taken@gmail.com');
     expect(find.text('이미 계정이 있는 이메일이에요'), findsOneWidget);
@@ -82,5 +83,47 @@ void main() {
     await check('new@gmail.com');
     expect(find.text('사용할 수 있는 이메일이에요'), findsOneWidget);
     expect(find.text('완료'), findsOneWidget);
+  });
+
+  test('서버 거절 구분: 없는 도메인 / 잠깐 실패 / 그 외', () {
+    expect(
+      classifySignupRejection(
+        const AuthException(
+          'Email address domain is invalid',
+          code: 'email_address_invalid',
+        ),
+      ),
+      SignupEmailRejection.domain,
+    );
+    expect(
+      classifySignupRejection(
+        const AuthException(
+          'Database error saving new user',
+          statusCode: '500',
+        ),
+      ),
+      SignupEmailRejection.domain,
+    );
+    expect(
+      classifySignupRejection(
+        const AuthException(
+          'Failed to reach hook within maximum time',
+          code: 'hook_timeout',
+        ),
+      ),
+      SignupEmailRejection.temporary,
+    );
+    expect(
+      classifySignupRejection(
+        const AuthException('도메인을 일시적으로 확인하지 못했어요', statusCode: '503'),
+      ),
+      SignupEmailRejection.temporary,
+    );
+    expect(
+      classifySignupRejection(
+        const AuthException('Password should be longer', code: 'weak_password'),
+      ),
+      isNull,
+    );
   });
 }

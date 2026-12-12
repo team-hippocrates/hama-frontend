@@ -7,7 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 // 회원가입 첫 화면 "확인" 버튼에서 이메일을 미리 살펴봐요
 enum EmailCheck {
   ok, // 가입할 수 있어요
-  invalid, // 형식이 틀렸거나, 메일을 받을 수 없는 도메인이에요 (smart-hama.com 처럼 없는 주소)
+  invalid, // 형식이 틀렸어요
+  badDomain, // 메일을 받을 수 없는 도메인이에요 (smart-hama.com 처럼 없는 주소)
   registered, // 이미 계정이 있어요
 }
 
@@ -31,7 +32,7 @@ class EmailCheckService {
       domainAcceptsMail(domain),
       registeredChecker(value),
     ]);
-    if (results[0] == false) return EmailCheck.invalid;
+    if (results[0] == false) return EmailCheck.badDomain;
     if (results[1] == true) return EmailCheck.registered;
     return EmailCheck.ok;
   }
@@ -76,4 +77,35 @@ class EmailCheckService {
       return null;
     }
   }
+}
+
+// 가입할 때 서버(Supabase)가 이메일을 거절한 이유
+enum SignupEmailRejection { domain, temporary }
+
+const signupBadDomainMessage = '@ 뒤 이메일 주소를 확인해 주세요';
+const signupRetryMessage = '잠시 후 다시 시도해 주세요';
+
+// 서버 도메인 검증에서 거절됐는지 / 도메인 조회가 잠깐 실패했는지 가려요 (둘 다 아니면 null)
+SignupEmailRejection? classifySignupRejection(AuthException e) {
+  final code = e.code ?? '';
+  final text = e.message.toLowerCase();
+  if (code.startsWith('hook_timeout') ||
+      e.statusCode == '503' ||
+      e.statusCode == '504' ||
+      text.contains('temporar') ||
+      text.contains('timeout') ||
+      text.contains('timed out') ||
+      text.contains('try again') ||
+      e.message.contains('일시') ||
+      e.message.contains('잠시 후')) {
+    return SignupEmailRejection.temporary;
+  }
+  if (code == 'email_address_invalid' ||
+      code == 'email_address_not_authorized' ||
+      text.contains('domain') ||
+      e.message.contains('도메인') ||
+      text.contains('database error saving new user')) {
+    return SignupEmailRejection.domain;
+  }
+  return null;
 }
