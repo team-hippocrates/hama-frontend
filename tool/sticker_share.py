@@ -1,68 +1,50 @@
-"""보내기용 스티커 만들기 (흰 테두리 + 옅은 그림자)
+"""보내기용 스티커 만들기 (360x360 정사각형, 바탕색 꽉 채움)
 
-카카오톡 채팅방은 사진을 흰 칸 위에 보여 줘서 투명 배경이 흰색으로 보여요.
-하마 둘레에 흰 테두리를 둘러 오려 붙인 스티커처럼 보이게 해요 (앱 화면 속 스티커는 그대로).
+카카오톡은 앱에서 보낸 그림을 "사진"으로 보여 줘서 투명 배경이
+저장한 파일은 흰색, PC에서 복사·붙여넣기 하면 검은색으로 보여요.
+그래서 바탕까지 한 장으로 꽉 채워 어디서 보내도 똑같이 보이게 해요.
+- 크기: 카카오톡 이모티콘과 같은 360x360
+- 바탕색: 피그마 스티커 카드(Sticker grid 956:2378)와 같은 노랑·하늘
+- 앱 보관함 화면 속 스티커는 그대로예요
 
-실행: python tool/sticker_share.py  (pillow, numpy, scipy 필요)
+실행: python tool/sticker_share.py  (pillow 필요)
 결과: assets/images/sticker_share_*.png
 """
 
-import glob
 import os
 
-import numpy as np
-from PIL import Image, ImageFilter
-from scipy import ndimage
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG = os.path.join(ROOT, "assets", "images")
 
-SCALE = 2  # 보낼 때 선명하게 2배로
-BORDER = 0.045  # 테두리 두께 (긴 변 대비)
-PAD = 0.08  # 테두리·그림자가 잘리지 않게 바깥 여백
+SIZE = 360  # 카카오톡 이모티콘 크기
+HAMA = 300  # 하마가 차지하는 긴 변 (둘레 여백 30)
+
+YELLOW = (0xFF, 0xFD, 0xA4)  # AppColors.yellow
+SKY = (0xE6, 0xF0, 0xF8)  # AppColors.blueLight
+BACKGROUND = {
+    "cookie": YELLOW,
+    "heart": YELLOW,
+    "confused": SKY,
+    "sleepy": SKY,
+}
 
 
-def make(src):
-    im = Image.open(src).convert("RGBA")
-    im = im.resize((im.width * SCALE, im.height * SCALE), Image.LANCZOS)
-    long_side = max(im.size)
-    pad = round(long_side * PAD)
-    canvas = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2), (0, 0, 0, 0))
-    canvas.alpha_composite(im, (pad, pad))
-
-    alpha = np.array(canvas)[..., 3] > 40
-    border = round(long_side * BORDER)
-    # 둥근 모양으로 넓혀요 (안쪽 구멍도 채워서 테두리가 매끈하게)
-    yy, xx = np.mgrid[-border:border + 1, -border:border + 1]
-    disk = xx * xx + yy * yy <= border * border
-    outline = ndimage.binary_dilation(ndimage.binary_fill_holes(alpha), structure=disk)
-    outline_img = Image.fromarray((outline * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(1.2))
-
-    # 옅은 그림자 (아래로 살짝)
-    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    shadow_alpha = outline_img.point(lambda v: v * 0.22).filter(ImageFilter.GaussianBlur(border * 0.6))
-    shadow.putalpha(shadow_alpha)
-    shadow = shadow.transform(
-        shadow.size, Image.AFFINE, (1, 0, 0, 0, 1, -round(border * 0.35)), resample=Image.BILINEAR
-    )
-
-    white = Image.new("RGBA", canvas.size, (255, 255, 255, 0))
-    white.putalpha(outline_img)
-
-    out = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    out.alpha_composite(shadow)
-    out.alpha_composite(white)
-    out.alpha_composite(canvas)
-    return out.crop(out.getbbox())
+def make(name):
+    hama = Image.open(os.path.join(IMG, f"sticker_{name}.png")).convert("RGBA")
+    hama = hama.crop(hama.getbbox())
+    scale = min(HAMA / hama.width, HAMA / hama.height)
+    hama = hama.resize((round(hama.width * scale), round(hama.height * scale)), Image.LANCZOS)
+    out = Image.new("RGBA", (SIZE, SIZE), BACKGROUND[name] + (255,))
+    out.alpha_composite(hama, ((SIZE - hama.width) // 2, (SIZE - hama.height) // 2))
+    return out.convert("RGB")  # 투명 부분이 없어야 복사해도 검게 안 변해요
 
 
 def main():
-    for src in sorted(glob.glob(os.path.join(IMG, "sticker_*.png"))):
-        name = os.path.basename(src)
-        if name.startswith("sticker_share_"):
-            continue
-        dst = os.path.join(IMG, name.replace("sticker_", "sticker_share_", 1))
-        make(src).save(dst, optimize=True)
+    for name in BACKGROUND:
+        dst = os.path.join(IMG, f"sticker_share_{name}.png")
+        make(name).save(dst, optimize=True)
         print(os.path.basename(dst))
 
 

@@ -20,7 +20,7 @@ Future<bool> copyPngToClipboard(Uint8List bytes) async {
   }
 }
 
-// PNG 파일로 내려받아요 (투명 배경 그대로, 카카오톡 채팅창에 끌어다 놓으면 돼요)
+// PNG 파일로 내려받아요 (카카오톡 채팅창에 끌어다 놓으면 돼요)
 bool downloadPng(Uint8List bytes, String fileName) {
   try {
     final blob = web.Blob(
